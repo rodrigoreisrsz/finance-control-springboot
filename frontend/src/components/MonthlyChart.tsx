@@ -118,7 +118,7 @@ function MonthlyChart({ meses, titulo = 'Fluxo mensal' }: Props) {
         {marcado && (
           <div className="flow-footer">
             <p><strong>{moeda(marcado.entradas - marcado.despesas)}</strong> de saldo em {nomeDoMes}</p>
-            <div className="flow-legend"><span className="ganhos"><i />Ganhos</span><span><i />Gastos: {moeda(marcado.despesas)}</span></div>
+            <div className="flow-legend"><span className="ganhos"><i />Ganhos</span><span className="gastos"><i />Gastos: {moeda(marcado.despesas)}</span></div>
           </div>
         )}
       </div>

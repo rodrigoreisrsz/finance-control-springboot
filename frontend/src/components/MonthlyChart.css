@@ -7,7 +7,7 @@
 .flow-area { fill: var(--series); opacity: .22; }
 .flow-line { fill: none; stroke-linejoin: round; }
 .flow-line.ganhos { stroke: var(--series); stroke-width: 3; }
-.flow-line.gastos { stroke: var(--on-panel); stroke-width: 2; stroke-dasharray: 6 5; }
+.flow-line.gastos { stroke: var(--series-out); stroke-width: 2; }
 .flow-guide { stroke: var(--on-panel); stroke-dasharray: 3 4; }
 .flow-point { fill: #fff; stroke: var(--series); stroke-width: 3; }
 .flow-hit { fill: transparent; outline: none; }
@@ -18,6 +18,6 @@
 .flow-footer strong { font-size: 19px; }
 .flow-legend { display: flex; gap: 24px; }
 .flow-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.flow-legend i { width: 15px; border-top: 2px dashed currentColor; }
+.flow-legend i { width: 15px; border-top: 2px solid currentColor; }
+.flow-legend .gastos { color: var(--series-out-text); }
 .flow-legend .ganhos { color: var(--series-text); }
-.flow-legend .ganhos i { border-top-style: solid; }

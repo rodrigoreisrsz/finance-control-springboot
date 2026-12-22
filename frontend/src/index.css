@@ -41,6 +41,8 @@
   --panel-grid: rgb(255 255 255 / .16);
   --series: #f2a154;
   --series-text: #f8bd85;
+  --series-out: #ff6b5e;
+  --series-out-text: #ffaaa0;
 
   --button: #2f5233;
   --on-button: #ffffff;
