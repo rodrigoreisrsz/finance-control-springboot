@@ -335,6 +335,11 @@ O bot recebe texto ou áudio, identifica se é ganho ou gasto e cria o registro 
 
 Padrão da mensagem: **valor, produto, data**. Exemplo: `Gastei 20R$, sorvete, hoje`. Sem a data, vale o dia atual.
 
+Metas seguem o mesmo fluxo, por texto ou áudio:
+
+- **Criar:** `definir nova meta, iphone 15, 5 mil reais`.
+- **Adicionar progresso:** `progresso de 300 reais à meta do iphone 15`. Basta uma parte do nome, desde que só uma meta corresponda. O valor entra como aporte e não altera o saldo.
+
 1. Em `backend/.env`, preencha `TELEGRAM_BOT_TOKEN` com o token do [@BotFather](https://t.me/BotFather).
 2. Para aceitar áudios, preencha `TRANSCRICAO_API_KEY`. O padrão é a [Groq](https://console.groq.com/keys); os áudios são enviados a esse serviço.
 3. Em `backend`, aplique a migration com `npm run db:migrate` e inicie com `npm run dev`.

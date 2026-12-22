@@ -14,7 +14,7 @@ const falha = (erro: string): Interpretacao => ({ ok: false, erro })
 
 const VERBOS_GASTO = 'gastei|gastamos|gasto|gastos|paguei|pagamos|comprei|compramos|despesa|saida'
 const VERBOS_GANHO = 'ganhei|ganhamos|ganho|ganhos|recebi|recebemos|vendi|vendemos|receita|entrada'
-const VERBO = new RegExp(`\\b(?:(${VERBOS_GASTO})|(${VERBOS_GANHO}))\\b(?:\\s*:)?`, 'i')
+export const VERBO = new RegExp(`\\b(?:(${VERBOS_GASTO})|(${VERBOS_GANHO}))\\b(?:\\s*:)?`, 'i')
 
 const MESES = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
@@ -32,7 +32,7 @@ const MOEDA = '(?:r\\$|reais\\b|real\\b|contos?\\b|pilas?\\b)'
 const NUMERO = '\\d+(?:[.,]\\d+)*'
 
 /** Remove acentos trocando 1 caractere por 1, para que os índices continuem valendo no texto original. */
-function semAcentos(texto: string): string {
+export function semAcentos(texto: string): string {
   return texto.replace(/[\u00c0-\u024f]/g, (c) => c.normalize('NFD').charAt(0))
 }
 
@@ -50,7 +50,7 @@ function extensoParaNumero(texto: string): number {
 }
 
 /** "vinte e cinco reais" -> "25 reais". A transcrição de áudio pode trazer valores por extenso. */
-function converterExtenso(texto: string): string {
+export function converterExtenso(texto: string): string {
   const trocar = (origem: string, regex: RegExp) => {
     let saida = ''
     let fim = 0
@@ -74,7 +74,7 @@ function converterExtenso(texto: string): string {
 
 type DataExtraida = { data: string; resto: string } | { erro: string }
 
-function extrairData(texto: string, hoje: string): DataExtraida {
+export function extrairData(texto: string, hoje: string): DataExtraida {
   const plano = semAcentos(texto)
   const pre = '(?:\\b(?:no|em|na|de|do)\\s+)?'
   const iso = (ano: number, mes: number, dia: number) =>
@@ -130,7 +130,8 @@ type ValorExtraido = { centavos: number; resto: string } | { erro: string }
 const SEM_VALOR = 'Não encontrei o valor.'
 const VALOR_AMBIGUO = 'Encontrei mais de um número e não sei qual é o valor. Escreva "R$" junto do valor e envie um registro por vez.'
 
-function extrairValor(texto: string): ValorExtraido {
+/** `valorPrimeiro`: num registro, o valor vem antes do produto; numa meta, vem depois do nome. */
+export function extrairValor(texto: string, valorPrimeiro = true): ValorExtraido {
   const plano = semAcentos(texto)
   const mil = '(\\s*mil\\b)?'
   const marcados = [...plano.matchAll(new RegExp(
@@ -150,7 +151,7 @@ function extrairValor(texto: string): ValorExtraido {
     m = soltos[0]
     if (!m) return { erro: SEM_VALOR }
     // "20, 2 sorvetes" é claro; "comprei 2 sorvetes 20" não é.
-    if (soltos.length > 1 && !/^\s*,/.test(plano.slice(m.index + m[0].length))) return { erro: VALOR_AMBIGUO }
+    if (soltos.length > 1 && !(valorPrimeiro && /^\s*,/.test(plano.slice(m.index + m[0].length)))) return { erro: VALOR_AMBIGUO }
     numero = m[1]
     milhar = m[2]
     extra = 0
@@ -161,7 +162,7 @@ function extrairValor(texto: string): ValorExtraido {
   return { centavos: base * (milhar ? 1000 : 1) + extra, resto: cortar(texto, m.index, m[0].length) }
 }
 
-function limparNome(texto: string): string {
+export function limparNome(texto: string): string {
   const conectores = '(?:eu|com|em|no|na|nos|nas|de|do|da|dos|das|por|para|pra|pelo|pela|e|o|a|os|as|um|uma)'
   let nome = texto.replace(/\s+/g, ' ')
   let anterior

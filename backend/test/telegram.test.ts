@@ -137,6 +137,50 @@ describe('registros pelo bot', () => {
     expect(await registros(token)).toEqual([])
   })
 
+  it('cria meta, soma progresso e desfaz sem apagar aportes', async () => {
+    const token = await conectar(26)
+    await conectar(27)
+    const metas = async () => (await request(app).get('/cofre').set(auth(token))).body
+    const clicar = (chatId: number, data: string) => novoBot().processar({
+      update_id: updateId++,
+      callback_query: { id: 'c', data, message: { message_id: 5, chat: { id: chatId, type: 'private' } } },
+    })
+
+    await novoBot().processar(texto(26, 'Meta do monitor -> adicionar progresso de 300R$'))
+    expect(ultima()[1]).toMatch(/ainda não tem metas/)
+
+    const criar = texto(26, 'Definir nova meta: comprar um novo monitor -> 350R$')
+    await novoBot().processar(criar)
+    const desfazerMeta = ultima()[2]!.callback_data
+    await novoBot().processar(criar)
+    expect(await metas()).toMatchObject([{ nome: 'Comprar um novo monitor', meta: 350, valorAtual: 0 }])
+
+    const progresso = texto(26, 'Meta do monitor -> adicionar progresso de 300R$')
+    await novoBot().processar(progresso)
+    const desfazerProgresso = ultima()[2]!.callback_data
+    expect(ultima()[1]).toMatch(/85%[^]*Faltam R\$\s50,00/)
+    await novoBot().processar(progresso)
+    expect(await metas()).toMatchObject([{ valorAtual: 300, restante: 50 }])
+
+    await novoBot().processar(texto(26, 'Meta do carro -> adicionar progresso de 10R$'))
+    expect(ultima()[1]).toMatch(/Não encontrei a meta "Carro"[^]*Comprar um novo monitor/)
+    // Outra conta não enxerga nem altera a meta.
+    await novoBot().processar(texto(27, 'Meta do monitor -> adicionar progresso de 10R$'))
+    expect(ultima()[1]).toMatch(/ainda não tem metas/)
+    await clicar(27, desfazerProgresso)
+    await clicar(26, desfazerMeta)
+    expect(await metas()).toMatchObject([{ valorAtual: 300 }])
+
+    await clicar(26, desfazerProgresso)
+    expect(await metas()).toMatchObject([{ valorAtual: 0 }])
+    await novoBot().processar(texto(26, 'Adicionar 350 reais na meta do monitor'))
+    expect(ultima()[1]).toMatch(/100%[^]*Meta alcançada/)
+    await clicar(26, ultima()[2]!.callback_data)
+    await clicar(26, desfazerMeta)
+    expect(await metas()).toEqual([])
+    expect(await registros(token)).toEqual([])
+  })
+
   it('o polling confirma o offset e encerra', async () => {
     const offsets: number[] = []
     const buscarUpdates: TelegramClient['buscarUpdates'] = async (offset, signal) => {
