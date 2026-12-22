@@ -2,10 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import Topbar from '../components/Topbar'
-import ThemeToggle from '../components/ThemeToggle'
 import TelegramCard from '../components/TelegramCard'
 import AnimatedNumber from '../components/AnimatedNumber'
-import { useTheme } from '../contexts/ThemeContext'
 import { buscarPerfil, type AccountProfile } from '../services/account'
 import {
   getProfilePhoto,
@@ -26,7 +24,6 @@ type PeriodOption = Periodo
 
 function ConfiguracoesPage() {
   const navigate = useNavigate()
-  const { isDark, toggleTheme } = useTheme()
   const [perfil, setPerfil] = useState<AccountProfile | null>(null)
   const [fotoPerfil, setFotoPerfil] = useState<string | null>(null)
   const [processandoFoto, setProcessandoFoto] = useState(false)
@@ -329,11 +326,6 @@ function ConfiguracoesPage() {
               </section>
 
               <TelegramCard />
-
-              <section className="card">
-                <div className="card-band"><h2>Aparência</h2></div>
-                <div className="card-body appearance"><span>{isDark ? 'Tema escuro' : 'Tema claro'}</span><ThemeToggle isDark={isDark} onToggle={toggleTheme} /></div>
-              </section>
             </div>
           </div>
         </div>

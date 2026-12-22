@@ -7,8 +7,9 @@ type ThemeContextValue = {
   toggleTheme: (origem?: { x: number; y: number }) => void
 }
 
-// Chave nova: a anterior gravava "dark" mesmo sem escolha do usuário, e o padrão agora é o tema claro.
-const THEME_KEY = 'finance-control-theme-v3'
+// Só guarda a escolha feita no botão; sem ela, vale a preferência do sistema.
+// O script do index.html lê a mesma chave antes de a página aparecer.
+const THEME_KEY = 'finance-control-theme-v4'
 
 const DURACAO_MS = 600
 
@@ -16,7 +17,6 @@ function aplicarTema(isDark: boolean) {
   const root = document.documentElement
   root.classList.toggle('dark-theme', isDark)
   root.setAttribute('data-theme', isDark ? 'dark' : 'light')
-  localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light')
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#131a14' : '#f5f7f2')
 }
 
@@ -24,7 +24,7 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [isDark, setIsDark] = useState<boolean>(() => {
-    const inicial = localStorage.getItem(THEME_KEY) === 'dark'
+    const inicial = document.documentElement.classList.contains('dark-theme')
     aplicarTema(inicial)
     return inicial
   })
@@ -34,6 +34,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const trocar = () => {
       const proximo = !root.classList.contains('dark-theme')
       aplicarTema(proximo)
+      try {
+        localStorage.setItem(THEME_KEY, proximo ? 'dark' : 'light')
+      } catch {
+        // Sem armazenamento (modo privado), o tema vale só nesta visita.
+      }
       flushSync(() => setIsDark(proximo))
     }
 

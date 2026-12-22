@@ -1,3 +1,7 @@
-.theme-toggle { position: relative; }
-.theme-toggle span { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity .2s; }
-.theme-toggle span.visivel { opacity: 1; }
+/* O sol sai girando e encolhendo enquanto a lua entra, e vice-versa. */
+.theme-toggle { position: relative; overflow: hidden; }
+.theme-toggle span { position: absolute; inset: 0; display: grid; place-items: center; transition: transform .5s cubic-bezier(.25, 1, .5, 1), opacity .5s cubic-bezier(.25, 1, .5, 1); }
+.theme-toggle .lua, .theme-toggle[aria-pressed="true"] .sol { opacity: 0; }
+.theme-toggle .lua { transform: rotate(-90deg) scale(.5); }
+.theme-toggle[aria-pressed="true"] .sol { transform: rotate(90deg) scale(.5); }
+.theme-toggle[aria-pressed="true"] .lua { opacity: 1; transform: none; }

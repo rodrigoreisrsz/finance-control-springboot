@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import Brand from './Brand'
 import SearchField from './SearchField'
+import ThemeToggle from './ThemeToggle'
 import './Topbar.css'
 
 type TopbarProps = {
@@ -11,7 +12,7 @@ type TopbarProps = {
   children?: ReactNode
 }
 
-/** Cabeçalho da página: título à esquerda e, à direita, a busca ou uma ação. */
+/** Cabeçalho da página: título à esquerda e, à direita, a busca ou uma ação e a troca de tema. */
 function Topbar({ titulo, busca, children }: TopbarProps) {
   return (
     <header className="topbar">
@@ -19,6 +20,7 @@ function Topbar({ titulo, busca, children }: TopbarProps) {
       <h1>{titulo}</h1>
       {busca && <SearchField {...busca} />}
       {children}
+      <ThemeToggle />
     </header>
   )
 }

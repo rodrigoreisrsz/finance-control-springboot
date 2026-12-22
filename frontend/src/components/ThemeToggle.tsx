@@ -1,26 +1,24 @@
+import { useTheme } from '../contexts/ThemeContext'
 import Icon from './Icon'
 import './ThemeToggle.css'
 
-type ThemeToggleProps = {
-  isDark: boolean
-  onToggle: (origem: { x: number; y: number }) => void
-}
-
-function ThemeToggle({ isDark, onToggle }: ThemeToggleProps) {
-  const label = isDark ? 'Ativar tema claro' : 'Ativar tema escuro'
+/** O novo tema se abre em círculo a partir deste botão. */
+function ThemeToggle() {
+  const { isDark, toggleTheme } = useTheme()
   return (
     <button
       className="icon-button theme-toggle"
       type="button"
       onClick={(event) => {
         const area = event.currentTarget.getBoundingClientRect()
-        onToggle({ x: area.left + area.width / 2, y: area.top + area.height / 2 })
+        toggleTheme({ x: area.left + area.width / 2, y: area.top + area.height / 2 })
       }}
-      aria-label={label}
-      title={label}
+      aria-label="Tema escuro"
+      aria-pressed={isDark}
+      title={isDark ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'}
     >
-      <span className={isDark ? 'visivel' : ''}><Icon name="sun" /></span>
-      <span className={isDark ? '' : 'visivel'}><Icon name="moon" /></span>
+      <span className="sol"><Icon name="sun" /></span>
+      <span className="lua"><Icon name="moon" /></span>
     </button>
   )
 }

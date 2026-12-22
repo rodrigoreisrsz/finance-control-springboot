@@ -34,4 +34,3 @@
 .export-note { color: var(--muted); font-size: var(--text-meta); }
 .export-form .primary-button { justify-self: end; }
 @media (max-width: 760px) { .export-form .primary-button { justify-self: stretch; } }
-.appearance { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; padding-bottom: 14px; }

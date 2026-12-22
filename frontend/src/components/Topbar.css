@@ -1,5 +1,6 @@
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; max-width: 1400px; min-height: 76px; padding: 10px 36px; }
+.topbar { display: flex; align-items: center; gap: 10px 14px; max-width: 1400px; min-height: 76px; padding: 10px 36px; }
 .topbar h1, .section-head h2 { font-size: var(--text-page); font-weight: 700; line-height: 1.3; }
+.topbar h1 { margin-right: auto; }
 .topbar-brand { display: none; text-decoration: none; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; min-height: 40px; }
 .section-head .text-link { margin-left: auto; }
@@ -7,6 +8,8 @@
 @media (max-width: 1180px) { .topbar { padding-inline: 26px; } }
 @media (max-width: 760px) {
   .topbar { flex-wrap: wrap; padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 10px; }
-  .topbar-brand { display: flex; flex: 1 0 100%; align-items: center; min-height: 44px; }
+  .topbar-brand { display: flex; flex: 1 0 calc(100% - 60px); align-items: center; min-height: 44px; }
+  /* Logo e tema em cima; título e ação embaixo. */
+  .topbar > :not(.topbar-brand, .theme-toggle) { order: 1; }
   .search { flex: 1 1 160px; height: 44px; }
 }
