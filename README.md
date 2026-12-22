@@ -2,7 +2,7 @@
 
 Aplicação web de controle financeiro pessoal desenvolvida para ajudar usuários a organizar suas finanças, acompanhar receitas e despesas, visualizar seu saldo e planejar objetivos financeiros.
 
-O projeto utiliza uma arquitetura separada entre frontend e backend, com uma API REST desenvolvida em Java e Spring Boot, persistência em PostgreSQL e autenticação baseada em JWT.
+O projeto separa frontend e backend: uma API REST em Node.js e TypeScript, com o banco no Supabase (PostgreSQL) e autenticação por JWT, e uma interface em React. Todos os cálculos financeiros (saldo, totais, progresso das metas, relatórios) são feitos pelo backend; o frontend apenas exibe os resultados.
 
 ## 📌 Sumário
 
@@ -68,16 +68,15 @@ O desenvolvimento também envolve conceitos importantes de engenharia de softwar
 
 | Tecnologia | Utilização |
 |---|---|
-| Java | Linguagem de programação |
-| Spring Boot | Estrutura principal da aplicação |
-| Spring Web | Criação de endpoints REST |
-| Spring Data JPA | Persistência e acesso a dados |
-| Hibernate | Mapeamento objeto-relacional |
-| Spring Security | Segurança e proteção dos endpoints |
-| JWT | Autenticação baseada em tokens |
-| Bean Validation | Validação de dados, quando aplicada |
-| Maven | Gerenciamento de dependências e build |
-| PostgreSQL | Banco de dados relacional |
+| Node.js | Ambiente de execução |
+| TypeScript | Linguagem, com tipagem estática |
+| Express | Criação dos endpoints REST |
+| node-postgres (`pg`) | Acesso ao banco, com SQL parametrizado e transações |
+| Zod | Validação dos dados recebidos e das variáveis de ambiente |
+| jsonwebtoken + bcryptjs | Autenticação por JWT e hash de senhas |
+| Helmet, CORS, express-rate-limit | Cabeçalhos de segurança, origens permitidas e limite de tentativas de login |
+| Vitest + Supertest + PGlite | Testes unitários e de integração contra um Postgres real (WASM) |
+| Supabase (PostgreSQL) | Banco de dados relacional |
 
 ### Frontend
 
@@ -92,8 +91,8 @@ O desenvolvimento também envolve conceitos importantes de engenharia de softwar
 
 ### Infraestrutura
 
-- Docker para containerização.
-- Docker Compose para orquestração dos serviços locais.
+- Supabase para o banco de dados.
+- Docker para empacotar o backend (`backend/Dockerfile`).
 - Render para hospedagem do backend.
 - Vercel para hospedagem do frontend.
 
@@ -104,23 +103,34 @@ O projeto separa a interface de usuário da API responsável pelas regras de neg
 ```mermaid
 flowchart TD
     U[Usuário] --> F[Frontend React + TypeScript]
-    F -->|HTTP / JSON / JWT| C[Controllers Spring Boot]
-    C --> S[Services]
-    S --> R[Repositories Spring Data JPA]
-    R --> D[(PostgreSQL)]
-    S --> C
-    C --> F
+    F -->|HTTP / JSON / JWT| R[Rotas Express]
+    R --> V[Validação Zod]
+    R --> C[Cálculos do domínio]
+    R --> D[(Supabase / PostgreSQL)]
+    R --> F
 ```
 
-### Responsabilidades das camadas
+### Estrutura
 
-- **Frontend:** apresenta as telas, coleta dados e consome os endpoints da API.
-- **Controllers:** recebem requisições HTTP e coordenam as operações solicitadas.
-- **Services:** concentram as regras de negócio.
-- **Repositories:** realizam as operações de persistência.
-- **Entities:** representam os dados persistidos no banco.
-- **DTOs:** definem os dados recebidos e devolvidos pela API.
-- **Security:** valida os tokens e controla o acesso às rotas protegidas.
+```
+backend/                  API Node.js + TypeScript
+  src/routes/             endpoints (usuários, registros, cofres, dashboard e relatórios)
+  src/domain/calculos.ts  regras de cálculo: saldo, progresso, categorias, variação, insights
+  src/lib/money.ts        dinheiro em centavos inteiros (sem ponto flutuante)
+  src/lib/dates.ts        datas de calendário, meses e períodos no fuso configurado
+  test/                   testes unitários e de integração
+frontend/                 interface React + Vite
+supabase/migrations/      schema do banco (tabelas, índices, RLS)
+```
+
+### Onde ficam os cálculos
+
+O frontend não soma, subtrai nem calcula percentuais: ele recebe tudo pronto da API.
+
+- **Dinheiro:** o banco guarda `numeric(14,2)` e a API calcula em centavos inteiros, sem os erros de arredondamento de `0.1 + 0.2`.
+- **Saldo:** é calculado a partir dos registros a cada consulta, em vez de ficar em uma tabela atualizada aos poucos, que podia divergir dos registros.
+- **Valores digitados:** a API aceita `1.234,56`, `1234,56` ou `1234.56` e rejeita entradas ambíguas.
+- **Datas:** "hoje", o mês atual e os períodos dos relatórios usam o fuso `APP_TIMEZONE`, e não UTC.
 
 ## 🌐 Demonstração
 
@@ -135,11 +145,8 @@ A disponibilidade dos serviços depende do estado dos ambientes de hospedagem.
 Para executar o projeto localmente, tenha instalado:
 
 - Git.
-- Java e JDK compatíveis com a configuração do projeto.
-- Maven ou o Maven Wrapper, caso esteja disponível.
-- Node.js e npm.
-- Docker e Docker Compose, para executar a infraestrutura em containers.
-- PostgreSQL, caso prefira executar o banco fora do Docker.
+- Node.js 20 ou superior, com npm.
+- Um projeto no [Supabase](https://supabase.com) (o plano gratuito atende).
 
 ## 🚀 Como executar localmente
 
@@ -152,66 +159,60 @@ git clone https://github.com/rodrigoreisrsz/finance-control-springboot.git
 cd finance-control-springboot
 ```
 
-### 2. Configurar e executar o backend
+### 2. Configurar o Supabase
 
-Entre no diretório do backend, onde está o arquivo `pom.xml`.
+1. Crie um projeto no Supabase e guarde a senha do banco.
+2. Em **Project Settings > Database > Connection string**, copie a string do **Session pooler** (porta `5432`). Ela funciona em redes só com IPv4.
+3. Crie o schema de uma destas formas:
+   - **Pelo backend:** com o `backend/.env` configurado (passo 3), rode `npm run db:migrate` em `backend/`.
+   - **Pelo painel:** cole o conteúdo de cada arquivo de `supabase/migrations/`, em ordem, no **SQL Editor** e execute.
+   - **Pela CLI do Supabase:** `supabase link --project-ref <ref>` e depois `supabase db push`.
 
-Configure as variáveis de ambiente necessárias para a conexão com o PostgreSQL e para a geração dos tokens JWT.
+As tabelas ficam com Row Level Security ativado e sem permissões para os roles `anon` e `authenticated`. Assim, a API REST automática do Supabase não expõe os dados, nem para quem tiver a anon key. Só o backend, que conecta com a senha do banco, acessa as tabelas.
 
-Se o Maven estiver instalado:
-
-```bash
-mvn spring-boot:run
-```
-
-Se o projeto possuir Maven Wrapper, utilize o comando correspondente ao seu sistema operacional:
-
-```bash
-./mvnw spring-boot:run
-```
-
-No Windows:
-
-```powershell
-.\mvnw.cmd spring-boot:run
-```
-
-A porta padrão configurada para a aplicação é `8080`, salvo se a variável `PORT` definir outra porta.
-
-### 3. Configurar e executar o frontend
-
-Entre no diretório do frontend, onde está o `package.json`.
-
-Instale as dependências:
+### 3. Configurar e executar o backend
 
 ```bash
+cd backend
 npm install
+cp .env.example .env   # preencha DATABASE_URL e JWT_SECRET
+npm run db:migrate     # cria as tabelas no Supabase
+npm run dev            # API em http://localhost:8080
 ```
 
-Crie o arquivo `.env` na raiz do frontend e configure a URL da API:
+Para gerar um `JWT_SECRET`: `node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"`.
 
-```env
-VITE_API_URL=http://localhost:8080
-```
+#### Testar sem o Supabase
 
-Inicie o servidor de desenvolvimento:
+Para desenvolver sem Supabase e sem Docker, há um Postgres local (PGlite) que usa as mesmas migrations:
 
 ```bash
+cd backend
+npm run db:local      # terminal 1: deixe rodando (dados em backend/.pglite-data)
+npm run db:migrate    # terminal 2: cria as tabelas (antes de subir a API)
+npm run dev           # terminal 2: API em http://localhost:8080
+```
+
+No `backend/.env`, use `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres`, `DATABASE_SSL=disable` e `DATABASE_POOL_MAX=1`. Para zerar os dados, pare o `db:local` e apague `backend/.pglite-data`.
+
+### 4. Configurar e executar o frontend
+
+```bash
+cd frontend
+npm install
+cp .env.example .env   # VITE_API_URL=http://localhost:8080
 npm run dev
 ```
 
 O Vite exibirá no terminal o endereço local para abrir a aplicação no navegador.
 
-### 4. Gerar a versão de produção do frontend
+Na raiz há atalhos: `npm run install:all`, `npm run dev:backend`, `npm run dev:frontend`, `npm test` e `npm run build`.
+
+### 5. Gerar as versões de produção
 
 ```bash
-npm run build
-```
-
-Para executar a verificação de tipos, caso o script esteja configurado no projeto:
-
-```bash
-npx tsc --noEmit
+cd backend && npm run build && npm start   # compila para dist/ e inicia
+cd frontend && npm run build               # gera frontend/dist
 ```
 
 ## ⚙️ Variáveis de ambiente
@@ -220,21 +221,18 @@ As credenciais e configurações sensíveis devem ser fornecidas por variáveis 
 
 ### Backend
 
-Exemplo de configuração:
+Modelo completo em `backend/.env.example`. A API não inicia se alguma variável obrigatória estiver ausente ou inválida.
 
-```env
-SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/FinanceiroNovo
-SPRING_DATASOURCE_USERNAME=postgres
-SPRING_DATASOURCE_PASSWORD=sua_senha_local
-
-JWT_SECRET=defina_uma_chave_secreta_forte
-JWT_EXPIRATION_MS=7200000
-
-CORS_ALLOWED_ORIGINS=http://localhost:5173
-PORT=8080
-```
-
-As variáveis devem corresponder aos nomes utilizados pela configuração Spring Boot. Em ambientes Docker, o endereço do banco pode ser diferente de `localhost`.
+| Variável | Obrigatória | Descrição |
+|---|---|---|
+| `DATABASE_URL` | sim | Connection string do Postgres do Supabase (Session pooler). |
+| `DATABASE_SSL` | não | `require` (padrão, necessário no Supabase) ou `disable` para um Postgres local. |
+| `DATABASE_CA_CERT` | não | Caminho do certificado CA do Supabase. Com ele, o certificado do servidor é verificado. |
+| `JWT_SECRET` | sim | Segredo do JWT, com pelo menos 32 caracteres. |
+| `JWT_EXPIRES_IN` | não | Validade do token (padrão `2h`). |
+| `CORS_ALLOWED_ORIGINS` | sim | Origens do frontend, separadas por vírgula. |
+| `APP_TIMEZONE` | não | Fuso para "hoje" e para os períodos (padrão `America/Sao_Paulo`). |
+| `PORT` | não | Porta HTTP (padrão `8080`). |
 
 ### Frontend
 
@@ -279,19 +277,28 @@ Essas regras devem ser verificadas por testes de integração e autorização, a
 
 ## 🔌 Principais endpoints
 
-Os endpoints abaixo refletem as rotas principais conhecidas da aplicação. Os métodos de atualização e exclusão devem ser confirmados nos controllers antes de utilizar esta lista como contrato definitivo da API.
+Valores monetários são devolvidos em reais (`1234.56`) e datas no formato `AAAA-MM-DD`. Erros têm o formato `{ "error": "mensagem" }`.
 
 | Método | Endpoint | Descrição |
 |---|---|---|
-| POST | `/user` | Cadastro de usuário |
-| POST | `/user/login` | Login e autenticação |
-| GET | `/registros` | Consulta de registros financeiros |
-| GET | `/cofre` | Consulta de cofres |
-| GET | `/cofre/{id}` | Consulta de um cofre |
-| POST | `/cofre` | Criação de cofre |
-| POST | `/cofre/aportes` | Registro de aporte em um cofre |
+| POST | `/user` | Cadastro (`name`, `email`, `password`); devolve o JWT |
+| POST | `/user/login` | Login (`email`, `password`); devolve o JWT |
+| GET | `/user/me` | Perfil do usuário autenticado |
+| GET | `/registros` | Registros do usuário, do mais recente ao mais antigo |
+| GET / PUT / DELETE | `/registros/{id}` | Consulta, edição e exclusão de um registro |
+| POST | `/registros` | Criação (`nome`, `valor`, `data`, `descricao`, `tipoRegistro`: `GANHO` ou `GASTO`) |
+| GET | `/saldo` | Entradas, despesas e saldo totais |
+| GET | `/dashboard` | Resumo, distribuição, entradas x despesas dos últimos 6 meses e os 3 primeiros cofres |
+| GET | `/relatorios/mensal?mes=AAAA-MM` | Totais do mês, variação em relação ao mês anterior, histórico, despesas por categoria e insights |
+| GET | `/relatorios/periodo?periodo=...` | Registros e totais de um período (`current-month`, `previous-month`, `last-3-months`, `last-6-months`, `current-year`, `previous-year`, `all-time` ou `custom` com `inicio` e `fim`) |
+| GET / POST | `/cofre` | Lista de cofres com progresso; criação (`nome`, `meta`, `deposito` opcional) |
+| GET | `/cofre/resumo` | Total guardado, total das metas e progresso geral |
+| GET / PUT / DELETE | `/cofre/{id}` | Consulta, edição (`nome`, `meta`) e exclusão (remove também os aportes) |
+| GET | `/cofre/{id}/aportes` | Histórico de aportes de um cofre |
+| GET / POST | `/cofre/aportes` | Aportes do usuário (filtro opcional `?cofreId=`); registro de aporte |
+| DELETE | `/cofre/aportes/{id}` | Exclusão de um aporte |
 
-Os endpoints privados devem ser chamados com um token JWT válido.
+Todos os endpoints, exceto `/user` e `/user/login`, exigem um token JWT válido.
 
 ### Exemplo de login
 
@@ -300,7 +307,9 @@ POST /user/login
 Content-Type: application/json
 ```
 
-O corpo da requisição deve seguir os campos definidos pelo DTO de login da API, normalmente email e senha.
+```json
+{ "email": "voce@exemplo.com", "password": "sua-senha" }
+```
 
 ### Exemplo de criação de aporte
 
@@ -313,110 +322,68 @@ Authorization: Bearer SEU_TOKEN_JWT
 ```json
 {
   "cofreId": 1,
-  "valor": 250.00,
+  "valor": "250,00",
   "data": "2026-10-15"
 }
 ```
 
-O exemplo utiliza um cofre existente e uma data no formato ISO `AAAA-MM-DD`.
+O exemplo usa um cofre existente. `valor` pode ser número ou texto em formato brasileiro, e `data` é opcional (o padrão é hoje). A resposta é o cofre com `valorAtual`, `restante`, `percentual` e `metaAlcancada` recalculados.
+
+## 🤖 Bot do Telegram
+
+O bot recebe texto ou áudio, identifica se é ganho ou gasto e cria o registro na conta conectada. O dashboard aberto se atualiza em até 10 segundos.
+
+Padrão da mensagem: **valor, produto, data**. Exemplo: `Gastei 20R$, sorvete, hoje`. Sem a data, vale o dia atual.
+
+1. Em `backend/.env`, preencha `TELEGRAM_BOT_TOKEN` com o token do [@BotFather](https://t.me/BotFather).
+2. Para aceitar áudios, preencha `TRANSCRICAO_API_KEY`. O padrão é a [Groq](https://console.groq.com/keys); os áudios são enviados a esse serviço.
+3. Em `backend`, aplique a migration com `npm run db:migrate` e inicie com `npm run dev`.
+4. No site, abra **Configurações > Telegram**, clique em **Conectar Telegram** e toque em **Iniciar** no bot.
+
+O bot usa long polling dentro do processo da API: não precisa de URL pública, mas a API deve ficar sempre ligada e em uma única instância. Hospedagens que suspendem o serviço por inatividade também param o bot.
 
 ## 🗄️ Banco de dados
 
-O PostgreSQL é utilizado para persistir os dados da aplicação.
+O banco é o PostgreSQL do Supabase. O schema fica versionado em `supabase/migrations/`:
 
-Entre as principais entidades de domínio estão:
+| Tabela | Conteúdo |
+|---|---|
+| `usuarios` | Usuários (e-mail único sem diferenciar maiúsculas, senha com hash bcrypt) |
+| `registros` | Movimentações: `valor numeric(14,2) > 0`, `data date`, `tipo_registro` (`GANHO`/`GASTO`) |
+| `cofres` | Metas: `meta numeric(14,2) > 0` |
+| `aportes` | Contribuições para um cofre: `valor > 0`, `data` |
 
-- **User:** representa o usuário.
-- **Registro:** representa uma movimentação financeira.
-- **Cofre:** representa uma meta financeira.
-- **Aporte:** representa uma contribuição para um cofre.
+As chaves estrangeiras usam `on delete cascade`: excluir um cofre remove os aportes dele, e excluir um usuário remove todos os dados dele. O saldo não é armazenado; ele é calculado a partir dos registros.
 
-As entidades são mapeadas por meio do JPA/Hibernate e acessadas pela camada de repositórios.
-
-### Acessar o PostgreSQL com Docker
-
-Para listar os containers em execução:
-
-```bash
-docker ps
-```
-
-Para abrir o `psql` dentro do container do banco, substitua o nome do container pelo correspondente no seu ambiente:
-
-```bash
-docker exec -it NOME_DO_CONTAINER psql -U postgres -d FinanceiroNovo
-```
-
-Se a aplicação estiver em outro container conectado à mesma rede Docker, utilize o nome do serviço do banco como hostname. A partir do computador host, utilize `localhost` e a porta publicada pelo Docker.
+> **Migração do projeto antigo:** o schema anterior (Spring Boot/JPA) usava as tabelas `usuario`, `registro`, `cofre`, `aporte` e `saldo`. Para trazer dados de lá, copie as linhas para as tabelas novas. As senhas em bcrypt continuam válidas, porque o backend Node usa o mesmo algoritmo.
 
 ## 🐳 Docker
 
-O Docker pode ser utilizado para executar o PostgreSQL e o backend em containers.
-
-Se o repositório possuir um `docker-compose.yml` configurado, valide-o antes de iniciar os serviços:
+O banco roda no Supabase; o Docker serve apenas para empacotar a API:
 
 ```bash
-docker compose config
+cd backend
+docker build -t finance-control-api .
+docker run --env-file .env -p 8080:8080 finance-control-api
 ```
-
-Suba os serviços:
-
-```bash
-docker compose up -d
-```
-
-Consulte o estado dos containers:
-
-```bash
-docker compose ps
-```
-
-Acompanhe os logs:
-
-```bash
-docker compose logs -f
-```
-
-Para encerrar os serviços sem remover os volumes:
-
-```bash
-docker compose down
-```
-
-O nome da rede, os nomes dos serviços, as portas e as variáveis de ambiente devem corresponder ao arquivo Compose utilizado no ambiente.
 
 ## 🧪 Testes
 
-O backend utiliza Maven para executar a suíte de testes configurada no projeto.
-
-Para executar os testes:
-
 ```bash
-mvn test
+cd backend && npm test               # testes unitários e de integração da API
+cd frontend && npm run test:export   # exportação de relatórios (CSV)
 ```
 
-Ou, com o Maven Wrapper:
+Os testes de integração sobem um PostgreSQL real em memória (PGlite), aplicam as mesmas migrations do Supabase e cobrem:
 
-```bash
-./mvnw test
-```
+- Cadastro, login, e-mail duplicado e senha incorreta.
+- Proteção dos endpoints privados e isolamento dos dados entre usuários.
+- Saldo após criação, edição e exclusão de registros, sem erro de arredondamento.
+- Validação de tipo, valor e data.
+- Depósito inicial do cofre, aportes, progresso, exclusão de cofre com aportes e aporte em cofre de outro usuário.
+- Dashboard, relatório mensal (variação e categorias) e relatório por período.
 
-No Windows:
-
-```powershell
-.\mvnw.cmd test
-```
-
-Os testes devem verificar, conforme a cobertura implementada:
-
-- Cadastro e autenticação de usuários.
-- Validação de credenciais.
-- Proteção dos endpoints privados.
-- Isolamento dos dados entre usuários.
-- Propriedade dos registros e cofres.
-- Regras de criação e exclusão de aportes.
-- Atualização correta dos saldos.
-- Comportamento diante de requisições não autorizadas.
+`npm run typecheck` (backend) e `npm run build` (frontend) verificam os tipos.
 
 ## ☁️ Deploy
 
@@ -426,7 +393,7 @@ O frontend está hospedado em:
 
 https://finance-control-springboot.vercel.app/
 
-A variável de ambiente de produção deve apontar para o backend:
+Configure o projeto na Vercel com **Root Directory** `frontend`. A variável de produção deve apontar para o backend:
 
 ```env
 VITE_API_URL=https://controle-financeiro-pessoal-wpzz.onrender.com
@@ -440,12 +407,7 @@ O backend está hospedado em:
 
 https://controle-financeiro-pessoal-wpzz.onrender.com
 
-Configure no ambiente de produção as variáveis necessárias para:
-
-- URL, usuário e senha do banco PostgreSQL.
-- Segredo JWT e tempo de expiração.
-- Origens permitidas para CORS.
-- Porta fornecida pelo ambiente de hospedagem, quando aplicável.
+Crie um **Web Service** Node com **Root Directory** `backend`, **Build Command** `npm ci && npm run build` e **Start Command** `npm start`, ou use o `backend/Dockerfile`. Configure as variáveis da seção [Variáveis de ambiente](#-variáveis-de-ambiente); a porta vem de `PORT`, que o Render define.
 
 A origem permitida para o frontend deve corresponder à URL publicada na Vercel:
 
@@ -459,23 +421,26 @@ Não publique credenciais do banco, segredos JWT ou arquivos `.env` com dados re
 
 ### Erro de CORS
 
-Confira se `CORS_ALLOWED_ORIGINS` contém a origem exata do frontend, incluindo o protocolo `https://`. Verifique também se as requisições `OPTIONS` são permitidas pela configuração de segurança.
+Confira se `CORS_ALLOWED_ORIGINS` contém a origem exata do frontend, incluindo o protocolo `https://` e sem barra no final.
 
 ### Erro 401 — Unauthorized
 
 Confira se as credenciais estão corretas, se o login retorna um token válido e se o frontend envia o cabeçalho `Authorization: Bearer ...` nas requisições privadas.
 
-### Erro 403 — Forbidden
+### A API não inicia
 
-Verifique as regras do Spring Security, a configuração dos filtros JWT e as verificações de propriedade do recurso. Um `403` pode indicar uma restrição de autorização; não significa necessariamente que o token esteja ausente.
+A mensagem `Configuração inválida` lista as variáveis ausentes ou inválidas. As causas mais comuns são `JWT_SECRET` com menos de 32 caracteres e `DATABASE_URL` vazia.
 
-### Erro de conexão com o PostgreSQL no Docker
+### Erro de conexão com o Supabase
 
-Confira se o banco está em execução, se a porta está publicada e se a API e o banco compartilham a rede Docker correta. Entre containers, `localhost` aponta para o próprio container, não para o container do PostgreSQL.
+- Use a connection string do **Session pooler** (porta `5432`); a conexão direta só funciona em redes com IPv6.
+- Confira se a senha na URL é a senha do banco, e não a anon key. Caracteres especiais na senha precisam ser codificados (`@` vira `%40`).
+- Mantenha `DATABASE_SSL=require`.
+- Se as tabelas não existirem, rode `npm run db:migrate` em `backend/`.
 
 ### Falha no build ou nos testes
 
-Verifique a versão do Java exigida pelo `pom.xml`, as variáveis de ambiente e os logs completos do Maven. Se o contexto Spring falhar ao iniciar, procure a primeira ocorrência de `Caused by` para identificar a causa original.
+Use Node.js 20 ou superior e reinstale as dependências com `npm ci` dentro de `backend/` e `frontend/`.
 
 ## 🗺️ Melhorias futuras
 
@@ -497,4 +462,4 @@ Possíveis evoluções do projeto incluem:
 
 ---
 
-Projeto desenvolvido para praticar e consolidar conhecimentos em desenvolvimento web, APIs REST, Java, Spring Boot, React, TypeScript, PostgreSQL, autenticação JWT e Docker.
+Projeto desenvolvido para praticar e consolidar conhecimentos em desenvolvimento web, APIs REST, Node.js, TypeScript, React, Supabase/PostgreSQL e autenticação JWT.

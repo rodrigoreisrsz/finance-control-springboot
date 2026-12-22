@@ -2,7 +2,7 @@
 
 ## Requisitos
 - Node.js LTS instalado
-- Backend Spring Boot iniciado em `http://localhost:8080`
+- Backend Node (pasta `backend`) iniciado em `http://localhost:8080`
 
 ## Configuração da API
 O arquivo `.env` contém:
@@ -14,7 +14,7 @@ VITE_API_URL=http://localhost:8080
 Se a API estiver em outro endereço, altere esse valor e reinicie o Vite.
 
 ## Executar
-Abra um terminal nesta pasta (`original-project`) e execute:
+Abra um terminal nesta pasta (`frontend`) e execute:
 
 ```bash
 npm install

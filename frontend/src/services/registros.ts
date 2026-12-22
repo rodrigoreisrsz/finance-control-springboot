@@ -1,11 +1,11 @@
-import { apiFetch } from './api'
+import { apiJson } from './api'
 
 export type TipoRegistro = 'GANHO' | 'GASTO'
 
 export interface Registro {
   id: number
   nome: string
-  valor: number | string
+  valor: number
   data: string
   descricao: string
   tipoRegistro: TipoRegistro
@@ -13,40 +13,32 @@ export interface Registro {
 
 export interface RegistroPayload {
   nome: string
-  valor: number
+  /** Texto como o usuário digitou ("1.234,56"); a API faz a conversão. */
+  valor: string
   descricao: string
   data: string
   tipoRegistro: TipoRegistro
 }
 
-async function lerErro(response: Response, fallback: string) {
-  try {
-    const body = await response.json()
-    return body.message || body.error || fallback
-  } catch {
-    return fallback
-  }
+/** Lista os registros do usuário, já ordenados do mais recente ao mais antigo. */
+export function listarRegistros(): Promise<Registro[]> {
+  return apiJson('/registros', 'Não foi possível carregar os registros.')
 }
 
-export async function listarRegistros(): Promise<Registro[]> {
-  const response = await apiFetch('/registros')
-  if (!response.ok) throw new Error(await lerErro(response, 'Não foi possível carregar os registros.'))
-  return response.json() as Promise<Registro[]>
+export function criarRegistro(payload: RegistroPayload): Promise<Registro> {
+  return apiJson('/registros', 'Não foi possível cadastrar o registro.', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
 }
 
-export async function criarRegistro(payload: RegistroPayload): Promise<Registro> {
-  const response = await apiFetch('/registros', { method: 'POST', body: JSON.stringify(payload) })
-  if (!response.ok) throw new Error(await lerErro(response, 'Não foi possível cadastrar o registro.'))
-  return response.json() as Promise<Registro>
+export function editarRegistro(id: number, payload: RegistroPayload): Promise<Registro> {
+  return apiJson(`/registros/${id}`, 'Não foi possível editar o registro.', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
 }
 
-export async function editarRegistro(id: number, payload: RegistroPayload): Promise<Registro> {
-  const response = await apiFetch(`/registros/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
-  if (!response.ok) throw new Error(await lerErro(response, 'Não foi possível editar o registro.'))
-  return response.json() as Promise<Registro>
-}
-
-export async function excluirRegistro(id: number): Promise<void> {
-  const response = await apiFetch(`/registros/${id}`, { method: 'DELETE' })
-  if (!response.ok) throw new Error(await lerErro(response, 'Não foi possível excluir o registro.'))
+export function excluirRegistro(id: number): Promise<void> {
+  return apiJson(`/registros/${id}`, 'Não foi possível excluir o registro.', { method: 'DELETE' })
 }

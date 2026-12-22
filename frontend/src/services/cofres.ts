@@ -1,83 +1,77 @@
-import { apiFetch } from './api'
+import { apiJson } from './api'
 
+/** Cofre com o progresso já calculado pela API. */
 export interface Cofre {
   id: number
   nome: string
-  meta: number | string
-  valorAtual: number | string | null
+  meta: number
+  valorAtual: number
+  restante: number
+  percentual: number
+  metaAlcancada: boolean
+}
+
+export interface ResumoCofres {
+  quantidade: number
+  totalGuardado: number
+  totalMeta: number
+  progressoGeral: number
 }
 
 export interface CofrePayload {
   nome: string
-  meta: number | string
-  deposito?: number | string
+  /** Valores como o usuário digitou; a API converte e valida. */
+  meta: string
+  deposito?: string
 }
 
 export interface Aporte {
   id: number
-  valor: number | string | null
-  data: string | null
-  cofre?: {
-    id: number
-    nome?: string
-  }
+  cofreId: number
+  cofreNome: string
+  valor: number
+  data: string
 }
 
 export interface AportePayload {
   cofreId: number
-  valor: number | string
+  valor: string
   data: string
 }
 
-async function lerErro(response: Response, fallback: string) {
-  try {
-    const body = await response.json()
-    return body.message || body.error || fallback
-  } catch {
-    return fallback
-  }
+export function listarCofres(): Promise<Cofre[]> {
+  return apiJson('/cofre', 'Não foi possível carregar os cofres.')
 }
 
-export async function listarCofres(): Promise<Cofre[]> {
-  const response = await apiFetch('/cofre')
-  if (!response.ok) throw new Error(await lerErro(response, 'Não foi possível carregar os cofres.'))
-  return response.json() as Promise<Cofre[]>
+export function buscarResumoCofres(): Promise<ResumoCofres> {
+  return apiJson('/cofre/resumo', 'Não foi possível carregar o resumo dos cofres.')
 }
 
-export async function criarCofre(payload: CofrePayload): Promise<Cofre> {
-  const response = await apiFetch('/cofre', {
+export function criarCofre(payload: CofrePayload): Promise<Cofre> {
+  return apiJson('/cofre', 'Não foi possível criar o cofre.', {
     method: 'POST',
     body: JSON.stringify(payload),
   })
-  if (!response.ok) throw new Error(await lerErro(response, 'Não foi possível criar o cofre.'))
-  return response.json() as Promise<Cofre>
 }
 
-export async function editarCofre(id: number, payload: Pick<CofrePayload, 'nome' | 'meta'>): Promise<Cofre> {
-  const response = await apiFetch(`/cofre/${id}`, {
+export function editarCofre(id: number, payload: Pick<CofrePayload, 'nome' | 'meta'>): Promise<Cofre> {
+  return apiJson(`/cofre/${id}`, 'Não foi possível editar o cofre.', {
     method: 'PUT',
     body: JSON.stringify(payload),
   })
-  if (!response.ok) throw new Error(await lerErro(response, 'Não foi possível editar o cofre.'))
-  return response.json() as Promise<Cofre>
 }
 
-export async function excluirCofre(id: number): Promise<void> {
-  const response = await apiFetch(`/cofre/${id}`, { method: 'DELETE' })
-  if (!response.ok) throw new Error(await lerErro(response, 'Não foi possível excluir o cofre.'))
+export function excluirCofre(id: number): Promise<void> {
+  return apiJson(`/cofre/${id}`, 'Não foi possível excluir o cofre.', { method: 'DELETE' })
 }
 
-export async function listarAportes(): Promise<Aporte[]> {
-  const response = await apiFetch('/cofre/aportes')
-  if (!response.ok) throw new Error(await lerErro(response, 'Não foi possível carregar o histórico de aportes.'))
-  return response.json() as Promise<Aporte[]>
+export function listarAportesDoCofre(cofreId: number): Promise<Aporte[]> {
+  return apiJson(`/cofre/${cofreId}/aportes`, 'Não foi possível carregar o histórico de aportes.')
 }
 
-export async function criarAporte(payload: AportePayload): Promise<Cofre> {
-  const response = await apiFetch('/cofre/aportes', {
+export function criarAporte(payload: AportePayload): Promise<Cofre> {
+  return apiJson('/cofre/aportes', 'Não foi possível registrar o aporte.', {
     method: 'POST',
     body: JSON.stringify(payload),
   })
-  if (!response.ok) throw new Error(await lerErro(response, 'Não foi possível registrar o aporte.'))
-  return response.json() as Promise<Cofre>
 }

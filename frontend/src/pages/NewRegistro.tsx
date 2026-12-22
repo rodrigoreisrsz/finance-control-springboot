@@ -11,7 +11,7 @@ function NewRegistro() {
   const [tipo, setTipo] = useState<TipoRegistro>('GANHO')
   const [nome, setNome] = useState('')
   const [valor, setValor] = useState('')
-  const [data, setData] = useState(new Date().toLocaleDateString('en-CA'))
+  const [data, setData] = useState(() => new Date().toLocaleDateString('en-CA'))
   const [descricao, setDescricao] = useState('')
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -22,13 +22,13 @@ function NewRegistro() {
     setErro('')
     setSucesso(false)
 
-    const valorNumerico = Number(valor.replace(',', '.'))
+    // Conversão e validação do valor ficam na API, que aceita "1.234,56".
     if (!nome.trim()) {
       setErro('Digite um nome para identificar este registro.')
       return
     }
-    if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
-      setErro('Informe um valor maior que zero.')
+    if (!valor.trim()) {
+      setErro('Informe o valor do registro.')
       return
     }
     if (!data) {
@@ -40,7 +40,7 @@ function NewRegistro() {
     try {
       await criarRegistro({
         nome: nome.trim(),
-        valor: valorNumerico,
+        valor: valor.trim(),
         data,
         descricao: descricao.trim(),
         tipoRegistro: tipo,
@@ -122,7 +122,7 @@ function NewRegistro() {
             <div className="preview-icon">{tipo === 'GANHO' ? '↙' : '↗'}</div>
             <p className="preview-type-label">{tipo === 'GANHO' ? 'Entrada selecionada' : 'Despesa selecionada'}</p>
             <h2>{nome.trim() || (tipo === 'GANHO' ? 'Sua nova entrada' : 'Sua nova despesa')}</h2>
-            <strong className="preview-amount">{tipo === 'GASTO' ? '− ' : '+ '}{(Number(valor.replace(',', '.')) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>
+            <strong className="preview-amount">{tipo === 'GASTO' ? '− ' : '+ '}R$ {valor.trim() || '0,00'}</strong>
             <div className="preview-divider" />
             <div className="preview-detail"><span>Data</span><strong>{data ? new Date(`${data}T12:00:00`).toLocaleDateString('pt-BR') : 'Não definida'}</strong></div>
             <div className="preview-detail"><span>Categoria</span><strong>{tipo === 'GANHO' ? 'Entrada' : 'Despesa'}</strong></div>

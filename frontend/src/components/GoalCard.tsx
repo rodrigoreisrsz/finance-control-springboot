@@ -5,15 +5,16 @@ type GoalCardProps = {
     name: string
     current: number
     target: number
+    /** Percentual calculado pela API (0 a 100). */
+    percentage: number
 }
 
 function GoalCard({
     name,
     current,
-    target
+    target,
+    percentage
 }: GoalCardProps){
-    const percentage = 
-    target > 0 ? Math.min((current / target) * 100, 100) : 0;
 
     return(
         <article className="goal-card">

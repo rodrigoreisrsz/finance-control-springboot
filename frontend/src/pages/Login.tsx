@@ -63,7 +63,7 @@ function Login() {
             <div className="laptop-float">
               <div className="laptop-screen">
                 <div className="mock-dashboard">
-                  <div className="mock-topbar"><span className="mock-logo"><i /> Meu Financeiro</span><span className="mock-avatar">R</span></div>
+                  <div className="mock-topbar"><span className="mock-logo"><i /> Finance Control</span><span className="mock-avatar">R</span></div>
                   <div className="mock-heading">Visão geral <small>Seu resumo financeiro</small></div>
                   <div className="mock-stats">
                     <div><span>Saldo total</span><b>R$ 8.450,00</b><em>↗ 12,8%</em></div>

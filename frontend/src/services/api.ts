@@ -1,4 +1,3 @@
-
 const API_URL = import.meta.env.VITE_API_URL
 
 export async function apiFetch(
@@ -27,4 +26,22 @@ export async function apiFetch(
   }
 
   return response
+}
+
+async function lerErro(response: Response, fallback: string) {
+  try {
+    const body = await response.json()
+    const mensagem = body?.error ?? body?.message
+    return typeof mensagem === 'string' && mensagem.trim() ? mensagem : fallback
+  } catch {
+    return fallback
+  }
+}
+
+/** Faz a requisição e devolve o JSON, ou lança Error com a mensagem da API. */
+export async function apiJson<T>(path: string, fallback: string, options: RequestInit = {}): Promise<T> {
+  const response = await apiFetch(path, options)
+  if (!response.ok) throw new Error(await lerErro(response, fallback))
+  if (response.status === 204) return undefined as T
+  return response.json() as Promise<T>
 }

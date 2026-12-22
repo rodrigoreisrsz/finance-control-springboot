@@ -6,16 +6,23 @@ import Topbar from '../components/Topbar'
 import AnimatedNumber from '../components/AnimatedNumber'
 import { useTheme } from '../contexts/ThemeContext'
 import {
+  buscarResumoCofres,
   criarAporte,
   criarCofre,
   editarCofre,
   excluirCofre,
-  listarAportes,
+  listarAportesDoCofre,
   listarCofres,
   type Aporte,
   type Cofre,
+  type ResumoCofres,
 } from '../services/cofres'
 import './CofresPage.css'
+
+// Data local (não UTC): depois das 21h no Brasil, toISOString() já seria o dia seguinte.
+const hojeLocal = () => new Date().toLocaleDateString('en-CA')
+
+const valorParaInput = (valor: number) => valor.toFixed(2).replace('.', ',')
 
 const formatarData = (data: string | null | undefined) => {
   if (!data) return 'Data indisponível'
@@ -27,6 +34,7 @@ const formatarData = (data: string | null | undefined) => {
 function CofresPage() {
   const { isDark, toggleTheme } = useTheme()
   const [cofres, setCofres] = useState<Cofre[]>([])
+  const [resumo, setResumo] = useState<ResumoCofres>({ quantidade: 0, totalGuardado: 0, totalMeta: 0, progressoGeral: 0 })
   const [search, setSearch] = useState('')
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
@@ -44,15 +52,16 @@ function CofresPage() {
   const [meta, setMeta] = useState('')
   const [deposito, setDeposito] = useState('')
   const [valorAporte, setValorAporte] = useState('')
-  const [dataAporte, setDataAporte] = useState(() => new Date().toISOString().slice(0, 10))
+  const [dataAporte, setDataAporte] = useState(hojeLocal)
   const [salvando, setSalvando] = useState(false)
 
   const carregarCofres = async () => {
     setCarregando(true)
     setErro('')
     try {
-      const dados = await listarCofres()
+      const [dados, resumoDados] = await Promise.all([listarCofres(), buscarResumoCofres()])
       setCofres(dados)
+      setResumo(resumoDados)
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Não foi possível carregar os cofres.')
     } finally {
@@ -70,15 +79,8 @@ function CofresPage() {
     return cofres.filter((cofre) => cofre.nome.toLowerCase().includes(termo))
   }, [cofres, search])
 
-  const totalGuardado = useMemo(
-    () => cofres.reduce((soma, cofre) => soma + Number(cofre.valorAtual ?? 0), 0),
-    [cofres],
-  )
-  const totalMeta = useMemo(
-    () => cofres.reduce((soma, cofre) => soma + Number(cofre.meta ?? 0), 0),
-    [cofres],
-  )
-  const progressoGeral = totalMeta > 0 ? Math.min((totalGuardado / totalMeta) * 100, 100) : 0
+  // Totais e progresso calculados pela API.
+  const { totalGuardado, totalMeta, progressoGeral } = resumo
 
   const abrirFormularioCriacao = () => {
     setEditingId(null)
@@ -91,7 +93,7 @@ function CofresPage() {
   const abrirFormularioEdicao = (cofre: Cofre) => {
     setEditingId(cofre.id)
     setNome(cofre.nome)
-    setMeta(String(cofre.meta ?? ''))
+    setMeta(valorParaInput(cofre.meta))
     setDeposito('')
     setShowCreateModal(true)
   }
@@ -107,7 +109,7 @@ function CofresPage() {
   const abrirModalAporte = (cofre: Cofre) => {
     setSelectedCofre(cofre)
     setValorAporte('')
-    setDataAporte(new Date().toISOString().slice(0, 10))
+    setDataAporte(hojeLocal())
     setShowAporteModal(true)
   }
 
@@ -123,9 +125,7 @@ function CofresPage() {
     setCarregandoHistorico(true)
 
     try {
-      const dados = await listarAportes()
-      const doCofre = dados.filter((aporte) => Number(aporte.cofre?.id ?? 0) === cofre.id)
-      setHistoricoAportes(doCofre)
+      setHistoricoAportes(await listarAportesDoCofre(cofre.id))
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Não foi possível carregar o histórico do cofre.')
       setHistoricoAportes([])
@@ -145,22 +145,15 @@ function CofresPage() {
     setErro('')
     setFeedback('')
 
+    // Conversão e validação dos valores ficam na API, que aceita "1.234,56".
     const nomeLimpo = nome.trim()
-    const metaNumerica = Number(meta.replace(',', '.'))
-    const depositoNumerico = deposito ? Number(deposito.replace(',', '.')) : 0
-
     if (!nomeLimpo) {
       setErro('Informe um nome para o cofre.')
       return
     }
 
-    if (!Number.isFinite(metaNumerica) || metaNumerica <= 0) {
-      setErro('Informe uma meta maior que zero.')
-      return
-    }
-
-    if (deposito && (!Number.isFinite(depositoNumerico) || depositoNumerico < 0)) {
-      setErro('O depósito inicial deve ser maior ou igual a zero.')
+    if (!meta.trim()) {
+      setErro('Informe a meta do cofre.')
       return
     }
 
@@ -168,10 +161,10 @@ function CofresPage() {
 
     try {
       if (editingId !== null) {
-        await editarCofre(editingId, { nome: nomeLimpo, meta: metaNumerica })
+        await editarCofre(editingId, { nome: nomeLimpo, meta: meta.trim() })
         setFeedback('Cofre atualizado com sucesso!')
       } else {
-        await criarCofre({ nome: nomeLimpo, meta: metaNumerica, deposito: depositoNumerico })
+        await criarCofre({ nome: nomeLimpo, meta: meta.trim(), deposito: deposito.trim() || undefined })
         setFeedback('Cofre criado com sucesso!')
       }
       fecharModalCriacao()
@@ -187,9 +180,8 @@ function CofresPage() {
     event.preventDefault()
     if (!selectedCofre) return
 
-    const valorNumerico = Number(valorAporte.replace(',', '.'))
-    if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
-      setErro('Informe um valor de aporte maior que zero.')
+    if (!valorAporte.trim()) {
+      setErro('Informe o valor do aporte.')
       return
     }
 
@@ -203,7 +195,7 @@ function CofresPage() {
     setFeedback('')
 
     try {
-      await criarAporte({ cofreId: selectedCofre.id, valor: valorNumerico, data: dataAporte })
+      await criarAporte({ cofreId: selectedCofre.id, valor: valorAporte.trim(), data: dataAporte })
       setFeedback('Aporte registrado com sucesso!')
       fecharModalAporte()
       await carregarCofres()
@@ -285,8 +277,8 @@ function CofresPage() {
               <span className="summary-icon green">◎</span>
               <span className="summary-label">Cofres ativos</span>
             </div>
-            <strong><AnimatedNumber value={cofres.length} format="integer" /></strong>
-            <small>{cofres.length === 1 ? 'cofre criado' : 'cofres criados'}</small>
+            <strong><AnimatedNumber value={resumo.quantidade} format="integer" /></strong>
+            <small>{resumo.quantidade === 1 ? 'cofre criado' : 'cofres criados'}</small>
           </article>
         </section>
 
@@ -303,10 +295,7 @@ function CofresPage() {
             ) : (
               <div className="cofres-grid">
                 {filteredCofres.map((cofre) => {
-                  const atual = Number(cofre.valorAtual ?? 0)
-                  const metaValor = Number(cofre.meta ?? 0)
-                  const restante = Math.max(metaValor - atual, 0)
-                  const percentual = metaValor > 0 ? Math.min((atual / metaValor) * 100, 100) : 0
+                  const { valorAtual: atual, meta: metaValor, restante, percentual, metaAlcancada } = cofre
 
                   return (
                     <article key={cofre.id} className="goal-card-item">
@@ -338,7 +327,7 @@ function CofresPage() {
 
                       <div className="goal-card-footer">
                         <span><AnimatedNumber value={Math.round(percentual)} format="percent" /></span>
-                        <span>{restante > 0 ? <>Faltam <AnimatedNumber value={restante} /></> : 'Meta alcançada'}</span>
+                        <span>{metaAlcancada ? 'Meta alcançada' : <>Faltam <AnimatedNumber value={restante} /></>}</span>
                       </div>
 
                       <div className="goal-card-meta">
@@ -444,14 +433,14 @@ function CofresPage() {
             </div>
 
             <div className="history-body">
-              <p>O endpoint /cofre/aportes retorna todos os aportes do usuário e pode ser filtrado pelo cofre selecionado.</p>
+              <p>Aportes registrados neste cofre, do mais recente para o mais antigo.</p>
               <div className="history-summary">
                 <span>Valor atual</span>
-                <strong><AnimatedNumber value={Number(selectedCofre.valorAtual ?? 0)} /></strong>
+                <strong><AnimatedNumber value={selectedCofre.valorAtual} /></strong>
               </div>
               <div className="history-summary">
                 <span>Meta</span>
-                <strong><AnimatedNumber value={Number(selectedCofre.meta ?? 0)} /></strong>
+                <strong><AnimatedNumber value={selectedCofre.meta} /></strong>
               </div>
 
               {carregandoHistorico ? (
@@ -463,10 +452,10 @@ function CofresPage() {
                   {historicoAportes.map((aporte) => (
                     <div key={aporte.id} className="history-entry">
                       <div>
-                        <strong><AnimatedNumber value={Number(aporte.valor ?? 0)} /></strong>
+                        <strong><AnimatedNumber value={aporte.valor} /></strong>
                         <small>{formatarData(aporte.data)}</small>
                       </div>
-                      <span>{aporte.cofre?.nome ?? selectedCofre.nome}</span>
+                      <span>{aporte.cofreNome}</span>
                     </div>
                   ))}
                 </div>

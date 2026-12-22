@@ -10,9 +10,10 @@ const dataPt = (value: string) => {
 }
 
 function RecentTransactions({ registros, search = '' }: Props) {
-  const filtrados = [...registros]
-    .filter((r) => `${r.nome} ${r.descricao} ${r.tipoRegistro}`.toLowerCase().includes(search.toLowerCase()))
-    .sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id)
+  // A API já devolve os registros do mais recente para o mais antigo.
+  const termo = search.trim().toLowerCase()
+  const filtrados = registros
+    .filter((r) => !termo || `${r.nome} ${r.descricao ?? ''}`.toLowerCase().includes(termo))
     .slice(0, 8)
 
   return (
@@ -29,7 +30,7 @@ function RecentTransactions({ registros, search = '' }: Props) {
               <td><strong>{r.nome}</strong><small>{r.descricao || 'Sem descrição'}</small></td>
               <td>{dataPt(r.data)}</td>
               <td><span className={`type-pill ${r.tipoRegistro === 'GANHO' ? 'income' : 'expense'}`}>{r.tipoRegistro === 'GANHO' ? 'Entrada' : 'Despesa'}</span></td>
-              <td className={r.tipoRegistro === 'GANHO' ? 'transaction-income' : 'transaction-expense'}>{r.tipoRegistro === 'GANHO' ? '+' : '−'} <AnimatedNumber value={Number(r.valor)} /></td>
+              <td className={r.tipoRegistro === 'GANHO' ? 'transaction-income' : 'transaction-expense'}>{r.tipoRegistro === 'GANHO' ? '+' : '−'} <AnimatedNumber value={r.valor} /></td>
             </tr>)}
             {filtrados.length === 0 && <tr><td colSpan={4} className="empty-state">Nenhum registro encontrado.</td></tr>}
           </tbody>

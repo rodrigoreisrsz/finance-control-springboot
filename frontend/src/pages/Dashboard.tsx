@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import SummaryCard from '../components/SummaryCard'
@@ -10,8 +10,10 @@ import Topbar from '../components/Topbar'
 import ThemeToggle from '../components/ThemeToggle'
 import { useTheme } from '../contexts/ThemeContext'
 import { listarRegistros, type Registro } from '../services/registros'
-import { listarCofres, type Cofre } from '../services/cofres'
+import { buscarDashboard, type Dashboard as DashboardData } from '../services/financeiro'
 import './Dashboard.css'
+
+const INTERVALO_ATUALIZACAO_MS = 10_000
 
 function Dashboard() {
   // O layout começa no tema claro; o botão permite alternar durante o uso.
@@ -20,21 +22,51 @@ function Dashboard() {
   const [animatedArrow, setAnimatedArrow] = useState<'income' | 'expense' | null>(null)
   const [search, setSearch] = useState('')
   const [registros, setRegistros] = useState<Registro[]>([])
-  const [cofres, setCofres] = useState<Cofre[]>([])
+  const [dados, setDados] = useState<DashboardData | null>(null)
   const [erro, setErro] = useState('')
   const [carregando, setCarregando] = useState(true)
 
   const carregarDados = useCallback(async () => {
     setCarregando(true)
     setErro('')
-    const [registrosResult, cofresResult] = await Promise.allSettled([listarRegistros(), listarCofres()])
+    const [dashboardResult, registrosResult] = await Promise.allSettled([buscarDashboard(), listarRegistros()])
+    if (dashboardResult.status === 'fulfilled') setDados(dashboardResult.value)
+    else setErro(dashboardResult.reason instanceof Error ? dashboardResult.reason.message : 'Não foi possível carregar o resumo financeiro.')
     if (registrosResult.status === 'fulfilled') setRegistros(registrosResult.value)
     else setErro(registrosResult.reason instanceof Error ? registrosResult.reason.message : 'Não foi possível carregar os registros.')
-    if (cofresResult.status === 'fulfilled') setCofres(cofresResult.value)
     setCarregando(false)
   }, [])
 
   useEffect(() => { void carregarDados() }, [carregarDados])
+
+  // Traz os registros feitos fora do site (bot do Telegram) sem recarregar a página.
+  useEffect(() => {
+    let ativo = true
+    let buscando = false
+    const atualizar = async () => {
+      if (buscando || document.hidden || !sessionStorage.getItem('jwt')) return
+      buscando = true
+      try {
+        const [novosDados, novosRegistros] = await Promise.all([buscarDashboard(), listarRegistros()])
+        if (!ativo) return
+        setDados(novosDados)
+        setRegistros(novosRegistros)
+        setErro('')
+      } catch {
+        // Falha passageira: mantém os dados na tela e tenta de novo no próximo ciclo.
+      } finally {
+        buscando = false
+      }
+    }
+    const intervalo = window.setInterval(() => void atualizar(), INTERVALO_ATUALIZACAO_MS)
+    const aoVoltar = () => void atualizar()
+    document.addEventListener('visibilitychange', aoVoltar)
+    return () => {
+      ativo = false
+      window.clearInterval(intervalo)
+      document.removeEventListener('visibilitychange', aoVoltar)
+    }
+  }, [])
 
   useEffect(() => {
     const tipoAdicionado = (location.state as { registroAdicionado?: string } | null)?.registroAdicionado
@@ -45,16 +77,12 @@ function Dashboard() {
     return () => window.clearTimeout(timeout)
   }, [location.state])
 
-  const resumo = useMemo(() => {
-    const entradas = registros.filter((r) => r.tipoRegistro === 'GANHO').reduce((s, r) => s + Number(r.valor), 0)
-    const despesas = registros.filter((r) => r.tipoRegistro === 'GASTO').reduce((s, r) => s + Number(r.valor), 0)
-    const guardado = cofres.reduce((s, c) => s + Number(c.valorAtual ?? 0), 0)
-    return { entradas, despesas, saldo: entradas - despesas, guardado }
-  }, [registros, cofres])
-
-  const hoje = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date())
-  const totalMovimentado = resumo.entradas + resumo.despesas
-  const percentualEntradas = totalMovimentado > 0 ? (resumo.entradas / totalMovimentado) * 100 : 0
+  // Todos os totais e percentuais vêm calculados da API.
+  const resumo = dados?.resumo ?? { entradas: 0, despesas: 0, saldo: 0, guardado: 0, quantidadeCofres: 0, quantidadeRegistros: 0 }
+  const distribuicao = dados?.distribuicao ?? { totalMovimentado: 0, percentualEntradas: 0, percentualDespesas: 0 }
+  const cofres = dados?.cofres ?? []
+  const dataHoje = dados?.hoje ? new Date(`${dados.hoje}T12:00:00`) : new Date()
+  const hoje = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).format(dataHoje)
 
   return <div className={`dashboard-layout${isDark ? ' dark' : ''}`}>
     <Sidebar />
@@ -72,14 +100,14 @@ function Dashboard() {
         <SummaryCard title="Saldo atual" value={resumo.saldo} description="Entradas menos despesas" icon="▣" tone="green" entryOrder={1} />
         <SummaryCard title="Entradas" value={resumo.entradas} description="Total de ganhos cadastrados" icon="↑" tone="green" animation={animatedArrow === 'income' ? 'income' : undefined} entryOrder={2} />
         <SummaryCard title="Despesas" value={resumo.despesas} description="Total de gastos cadastrados" icon="↓" tone="red" animation={animatedArrow === 'expense' ? 'expense' : undefined} entryOrder={3} />
-        <SummaryCard title="Cofres" value={resumo.guardado} description={`${cofres.length} ${cofres.length === 1 ? 'meta ativa' : 'metas ativas'}`} icon="◎" tone="green" entryOrder={4} />
+        <SummaryCard title="Cofres" value={resumo.guardado} description={`${resumo.quantidadeCofres} ${resumo.quantidadeCofres === 1 ? 'meta ativa' : 'metas ativas'}`} icon="◎" tone="green" entryOrder={4} />
       </section>
 
       <section className="dashboard-main-grid page-stagger page-stagger-3">
-        <MonthlyChart registros={registros} />
+        <MonthlyChart meses={dados?.mensal ?? []} />
         <section className="goals-panel" id="cofres">
           <div className="section-heading"><div><h2>Cofres e metas</h2><p>Acompanhe o progresso dos seus objetivos</p></div><Link to="/cofres" className="text-link">Ver todos →</Link></div>
-          {cofres.length ? <div className="goals-list">{cofres.slice(0, 3).map((cofre) => <GoalCard key={cofre.id} name={cofre.nome} current={Number(cofre.valorAtual ?? 0)} target={Number(cofre.meta)} />)}</div> : <div className="empty-card">{carregando ? 'Carregando cofres…' : 'Você ainda não tem cofres cadastrados.'}</div>}
+          {cofres.length ? <div className="goals-list">{cofres.slice(0, 3).map((cofre) => <GoalCard key={cofre.id} name={cofre.nome} current={cofre.valorAtual} target={cofre.meta} percentage={cofre.percentual} />)}</div> : <div className="empty-card">{carregando ? 'Carregando cofres…' : 'Você ainda não tem cofres cadastrados.'}</div>}
         </section>
         <aside className="habit-card">
           <div className="habit-illustration" aria-hidden="true">🌱</div>
@@ -93,9 +121,9 @@ function Dashboard() {
         <RecentTransactions registros={registros} search={search} />
         <section className="distribution-card" id="distribuicao">
           <div className="section-heading"><div><h2>Distribuição financeira</h2><p>Proporção entre entradas e despesas</p></div></div>
-          {totalMovimentado > 0 ? <div className="distribution-content">
-            <div key={percentualEntradas} className="donut-chart chart-reveal" style={{ background: `conic-gradient(#16a34a 0 ${percentualEntradas}%, #ef4444 ${percentualEntradas}% 100%)` }}><div className="donut-hole"><strong><AnimatedNumber value={100} format="percent" /></strong><span>movimentado</span></div></div>
-            <div className="distribution-legend"><div><i className="legend-dot income-dot"/><span>Entradas</span><strong><AnimatedNumber value={totalMovimentado ? Math.round(percentualEntradas) : 0} format="percent" /></strong></div><div><i className="legend-dot expense-dot" style={{ backgroundColor: '#ef4444' }}/><span>Despesas</span><strong><AnimatedNumber value={totalMovimentado ? Math.round(100 - percentualEntradas) : 0} format="percent" /></strong></div></div>
+          {distribuicao.totalMovimentado > 0 ? <div className="distribution-content">
+            <div key={distribuicao.percentualEntradas} className="donut-chart chart-reveal" style={{ background: `conic-gradient(#16a34a 0 ${distribuicao.percentualEntradas}%, #ef4444 ${distribuicao.percentualEntradas}% 100%)` }}><div className="donut-hole"><strong><AnimatedNumber value={100} format="percent" /></strong><span>movimentado</span></div></div>
+            <div className="distribution-legend"><div><i className="legend-dot income-dot"/><span>Entradas</span><strong><AnimatedNumber value={distribuicao.percentualEntradas} format="percent" /></strong></div><div><i className="legend-dot expense-dot" style={{ backgroundColor: '#ef4444' }}/><span>Despesas</span><strong><AnimatedNumber value={distribuicao.percentualDespesas} format="percent" /></strong></div></div>
           </div> : <div className="distribution-empty">Cadastre entradas e despesas para visualizar sua distribuição financeira.</div>}
         </section>
       </section>

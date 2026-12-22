@@ -1,6 +1,13 @@
 {
-  "devDependencies": {
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0"
+  "name": "finance-control",
+  "private": true,
+  "description": "Atalhos para instalar, testar e rodar backend (Node + TypeScript) e frontend (React).",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "db:migrate": "npm --prefix backend run db:migrate",
+    "test": "npm --prefix backend test && npm --prefix frontend run test:export",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build"
   }
 }

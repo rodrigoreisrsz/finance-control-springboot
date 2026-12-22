@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import ThemeToggle from '../components/ThemeToggle'
 import Topbar from '../components/Topbar'
+import TelegramCard from '../components/TelegramCard'
 import AnimatedNumber from '../components/AnimatedNumber'
 import { useTheme } from '../contexts/ThemeContext'
 import { buscarPerfil, type AccountProfile } from '../services/account'
@@ -18,113 +19,10 @@ import {
   type ReportExportData,
   type ReportFormat,
 } from '../services/reportsExport'
-import { listarRegistros, type Registro } from '../services/registros'
+import { buscarRelatorioPeriodo, type Periodo, type RelatorioPeriodo } from '../services/financeiro'
 import './ConfiguracoesPage.css'
 
-type PeriodOption =
-  | 'current-month'
-  | 'previous-month'
-  | 'last-3-months'
-  | 'last-6-months'
-  | 'current-year'
-  | 'previous-year'
-  | 'all-time'
-  | 'custom'
-
-interface DateRange {
-  startDate: string | null
-  endDate: string | null
-  label: string
-}
-
-const dataIso = (data: Date) => {
-  const ano = data.getFullYear()
-  const mes = String(data.getMonth() + 1).padStart(2, '0')
-  const dia = String(data.getDate()).padStart(2, '0')
-  return `${ano}-${mes}-${dia}`
-}
-
-const dataBr = (data: string) => {
-  const [ano, mes, dia] = data.split('-')
-  return ano && mes && dia ? `${dia}/${mes}/${ano}` : data
-}
-
-const validarData = (data: string) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return false
-  const [ano, mes, dia] = data.split('-').map(Number)
-  const dataParsed = new Date(ano, mes - 1, dia)
-  return dataParsed.getFullYear() === ano
-    && dataParsed.getMonth() === mes - 1
-    && dataParsed.getDate() === dia
-}
-
-function calcularPeriodo(
-  periodo: PeriodOption,
-  inicioCustom: string,
-  fimCustom: string,
-  hoje = new Date(),
-): DateRange | null {
-  const ano = hoje.getFullYear()
-  const mes = hoje.getMonth()
-  const hojeIso = dataIso(hoje)
-  let inicio: Date
-  let fim: Date
-
-  switch (periodo) {
-    case 'current-month':
-      inicio = new Date(ano, mes, 1)
-      fim = hoje
-      break
-    case 'previous-month':
-      inicio = new Date(ano, mes - 1, 1)
-      fim = new Date(ano, mes, 0)
-      break
-    case 'last-3-months':
-      inicio = new Date(ano, mes - 2, 1)
-      fim = hoje
-      break
-    case 'last-6-months':
-      inicio = new Date(ano, mes - 5, 1)
-      fim = hoje
-      break
-    case 'current-year':
-      inicio = new Date(ano, 0, 1)
-      fim = hoje
-      break
-    case 'previous-year':
-      inicio = new Date(ano - 1, 0, 1)
-      fim = new Date(ano - 1, 11, 31)
-      break
-    case 'all-time':
-      return {
-        startDate: null,
-        endDate: null,
-        label: 'Todo o histórico disponível',
-      }
-    case 'custom':
-      if (!validarData(inicioCustom) || !validarData(fimCustom) || inicioCustom > fimCustom) return null
-      return {
-        startDate: inicioCustom,
-        endDate: fimCustom,
-        label: `${dataBr(inicioCustom)} a ${dataBr(fimCustom)}`,
-      }
-  }
-
-  const inicioIso = dataIso(inicio)
-  const fimIso = dataIso(fim)
-  if (fimIso > hojeIso) return null
-
-  return {
-    startDate: inicioIso,
-    endDate: fimIso,
-    label: `${dataBr(inicioIso)} a ${dataBr(fimIso)}`,
-  }
-}
-
-const valorSeguro = (valor: number | string | null | undefined) => {
-  const numero = Number(valor)
-  return Number.isFinite(numero) ? numero : 0
-}
+type PeriodOption = Periodo
 
 function ConfiguracoesPage() {
   const { isDark, toggleTheme } = useTheme()
@@ -135,10 +33,13 @@ function ConfiguracoesPage() {
   const [processandoFoto, setProcessandoFoto] = useState(false)
   const [erroFoto, setErroFoto] = useState('')
   const inputFotoRef = useRef<HTMLInputElement>(null)
-  const [registros, setRegistros] = useState<Registro[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erroPerfil, setErroPerfil] = useState('')
-  const [erroRegistros, setErroRegistros] = useState('')
+  const [resultadoPeriodo, setResultadoPeriodo] = useState<{
+    chave: string
+    dados: RelatorioPeriodo | null
+    erro: string
+  } | null>(null)
   const [formato, setFormato] = useState<ReportFormat>('pdf')
   const [periodo, setPeriodo] = useState<PeriodOption>('current-month')
   const [inicioCustom, setInicioCustom] = useState('')
@@ -150,72 +51,65 @@ function ConfiguracoesPage() {
   useEffect(() => {
     let ativo = true
 
-    void Promise.allSettled([buscarPerfil(), listarRegistros()]).then(([perfilResultado, registrosResultado]) => {
-      if (!ativo) return
-
-      if (perfilResultado.status === 'fulfilled') {
-        setPerfil(perfilResultado.value)
-        setCurrentAccountId(perfilResultado.value.id)
-        setFotoPerfil(getProfilePhoto(perfilResultado.value.id))
-      } else {
-        setErroPerfil(perfilResultado.reason instanceof Error
-          ? perfilResultado.reason.message
-          : 'Não foi possível carregar os dados da conta.')
-      }
-
-      if (registrosResultado.status === 'fulfilled') {
-        setRegistros(registrosResultado.value)
-      } else {
-        setErroRegistros(registrosResultado.reason instanceof Error
-          ? registrosResultado.reason.message
-          : 'Não foi possível carregar os registros financeiros.')
-      }
-
-      setCarregando(false)
-    })
+    buscarPerfil()
+      .then((dados) => {
+        if (!ativo) return
+        setPerfil(dados)
+        setCurrentAccountId(dados.id)
+        setFotoPerfil(getProfilePhoto(dados.id))
+      })
+      .catch((error) => {
+        if (ativo) setErroPerfil(error instanceof Error ? error.message : 'Não foi possível carregar os dados da conta.')
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false)
+      })
 
     return () => {
       ativo = false
     }
   }, [])
 
-  const intervalo = calcularPeriodo(periodo, inicioCustom, fimCustom)
+  // O intervalo de datas, os registros e os totais do período vêm calculados da API.
+  const aguardandoDatas = periodo === 'custom' && (!inicioCustom || !fimCustom)
+  const chaveConsulta = aguardandoDatas ? null : `${periodo}|${inicioCustom}|${fimCustom}`
 
-  const registrosDoPeriodo = useMemo(() => {
-    if (!intervalo) return []
-    return registros
-      .filter((registro) => {
-        if (!validarData(registro.data)) return false
-        return (!intervalo.startDate || registro.data >= intervalo.startDate)
-          && (!intervalo.endDate || registro.data <= intervalo.endDate)
+  useEffect(() => {
+    if (chaveConsulta === null) return
+    const controller = new AbortController()
+    buscarRelatorioPeriodo(periodo, inicioCustom, fimCustom, controller.signal)
+      .then((dados) => setResultadoPeriodo({ chave: chaveConsulta, dados, erro: '' }))
+      .catch((error) => {
+        if (controller.signal.aborted) return
+        setResultadoPeriodo({
+          chave: chaveConsulta,
+          dados: null,
+          erro: error instanceof Error ? error.message : 'Não foi possível carregar o período selecionado.',
+        })
       })
-      .sort((a, b) => a.data.localeCompare(b.data) || a.id - b.id)
-  }, [intervalo, registros])
+    return () => controller.abort()
+  }, [chaveConsulta, periodo, inicioCustom, fimCustom])
 
-  const resumo = useMemo(() => {
-    const entradas = registrosDoPeriodo
-      .filter((registro) => registro.tipoRegistro === 'GANHO')
-      .reduce((soma, registro) => soma + valorSeguro(registro.valor), 0)
-    const despesas = registrosDoPeriodo
-      .filter((registro) => registro.tipoRegistro === 'GASTO')
-      .reduce((soma, registro) => soma + valorSeguro(registro.valor), 0)
-    return { entradas, despesas, saldo: entradas - despesas }
-  }, [registrosDoPeriodo])
+  const resultadoAtual = chaveConsulta !== null && resultadoPeriodo?.chave === chaveConsulta ? resultadoPeriodo : null
+  const carregandoPeriodo = chaveConsulta !== null && resultadoAtual === null
+  const erroRegistros = resultadoAtual?.erro ?? ''
+  // Enquanto o novo período carrega, a prévia anterior continua visível.
+  const periodoDados = chaveConsulta === null ? null : (resultadoAtual?.dados ?? (carregandoPeriodo ? resultadoPeriodo?.dados ?? null : null))
 
   const relatorio = useMemo<ReportExportData | null>(() => {
-    if (!intervalo) return null
+    if (!periodoDados) return null
     return {
-      periodLabel: intervalo.label,
-      startDate: intervalo.startDate,
-      endDate: intervalo.endDate,
-      records: registrosDoPeriodo,
+      periodLabel: periodoDados.rotulo,
+      startDate: periodoDados.inicio,
+      endDate: periodoDados.fim,
+      records: periodoDados.registros,
       totals: {
-        income: resumo.entradas,
-        expenses: resumo.despesas,
-        balance: resumo.saldo,
+        income: periodoDados.totais.entradas,
+        expenses: periodoDados.totais.despesas,
+        balance: periodoDados.totais.saldo,
       },
     }
-  }, [intervalo, registrosDoPeriodo, resumo])
+  }, [periodoDados])
 
   const sair = () => {
     sessionStorage.removeItem('jwt')
@@ -271,11 +165,7 @@ function ConfiguracoesPage() {
     }
   }
 
-  const customInvalido = periodo === 'custom' && (
-    !validarData(inicioCustom)
-    || !validarData(fimCustom)
-    || inicioCustom > fimCustom
-  )
+  const customInvalido = periodo === 'custom' && (aguardandoDatas || Boolean(erroRegistros))
 
   return (
     <div className={`dashboard-layout settings-layout${isDark ? ' dark' : ''}`}>
@@ -352,6 +242,8 @@ function ConfiguracoesPage() {
           {erroFoto && <div className="settings-alert error profile-photo-error" role="alert">{erroFoto}</div>}
         </section>
 
+        <TelegramCard />
+
         <section className="settings-section export-section page-stagger page-stagger-3">
           <div className="settings-section-heading">
             <div>
@@ -416,36 +308,24 @@ function ConfiguracoesPage() {
               </div>
             )}
 
-            {customInvalido && periodo === 'custom' && inicioCustom && fimCustom && inicioCustom > fimCustom && (
-              <div className="settings-alert error" role="alert">A data inicial não pode ser posterior à data final.</div>
-            )}
-
-            {intervalo && (
+            {periodoDados && (
               <div className="export-preview" aria-live="polite">
                 <div className="export-preview-heading">
                   <div>
                     <span>Prévia do período</span>
-                    <strong>{intervalo.label}</strong>
+                    <strong>{periodoDados.rotulo}</strong>
                   </div>
                   <small>
-                    {erroRegistros
-                      ? 'Dados indisponíveis'
-                      : carregando
-                        ? 'Atualizando dados…'
-                        : <><AnimatedNumber value={registrosDoPeriodo.length} format="integer" /> movimentações</>}
+                    {carregandoPeriodo
+                      ? 'Atualizando dados…'
+                      : <><AnimatedNumber value={periodoDados.quantidadeRegistros} format="integer" /> movimentações</>}
                   </small>
                 </div>
-                {carregando ? (
-                  <p className="export-preview-error">A prévia será exibida quando os registros forem carregados.</p>
-                ) : erroRegistros ? (
-                  <p className="export-preview-error">A prévia não está disponível enquanto os registros não forem carregados.</p>
-                ) : (
-                  <div className="export-preview-totals">
-                    <div><span>Entradas</span><strong><AnimatedNumber value={resumo.entradas} /></strong></div>
-                    <div><span>Despesas</span><strong><AnimatedNumber value={resumo.despesas} /></strong></div>
-                    <div><span>Saldo</span><strong><AnimatedNumber value={resumo.saldo} /></strong></div>
-                  </div>
-                )}
+                <div className="export-preview-totals">
+                  <div><span>Entradas</span><strong><AnimatedNumber value={periodoDados.totais.entradas} /></strong></div>
+                  <div><span>Despesas</span><strong><AnimatedNumber value={periodoDados.totais.despesas} /></strong></div>
+                  <div><span>Saldo</span><strong><AnimatedNumber value={periodoDados.totais.saldo} /></strong></div>
+                </div>
               </div>
             )}
 
@@ -459,7 +339,7 @@ function ConfiguracoesPage() {
             <button
               type="submit"
               className="settings-primary-button"
-              disabled={carregando || Boolean(erroRegistros) || exportando || customInvalido || !relatorio}
+              disabled={carregandoPeriodo || Boolean(erroRegistros) || exportando || customInvalido || !relatorio}
             >
               {exportando ? 'Gerando relatório…' : 'Exportar relatório'}
             </button>

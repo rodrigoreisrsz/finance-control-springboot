@@ -202,6 +202,18 @@
   opacity: 0.6;
 }
 
+.telegram-status {
+  flex-wrap: wrap;
+}
+
+.telegram-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  text-decoration: none;
+}
+
 .export-form {
   display: grid;
   gap: 20px;
