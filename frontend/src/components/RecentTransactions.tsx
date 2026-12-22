@@ -2,48 +2,64 @@ import { useState } from 'react'
 import type { Registro } from '../services/registros'
 import AnimatedNumber from './AnimatedNumber'
 import Icon from './Icon'
+import SearchField from './SearchField'
 import './RecentTransactions.css'
 
-type Props = { registros: Registro[]; search?: string; carregando?: boolean }
+type Props = { registros: Registro[]; carregando?: boolean }
 
-const VISIVEIS = 4
+const VISIVEIS = 5
 
 const dataPt = (value: string) => {
-  if (!value) return '—'
-  const [year, month, day] = value.split('-')
+  const [year, month, day] = (value ?? '').split('-')
   return year && month && day ? `${day}/${month}/${year}` : value
 }
 
-function RecentTransactions({ registros, search = '', carregando = false }: Props) {
+/** Últimas movimentações; "Ver tudo" abre a lista completa com busca. */
+function RecentTransactions({ registros, carregando = false }: Props) {
   const [expandido, setExpandido] = useState(false)
+  const [busca, setBusca] = useState('')
   // A API já devolve os registros do mais recente para o mais antigo.
-  const termo = search.trim().toLowerCase()
-  const encontrados = registros.filter((r) => !termo || `${r.nome} ${r.descricao ?? ''}`.toLowerCase().includes(termo))
-  const lista = expandido || termo ? encontrados : encontrados.slice(0, VISIVEIS)
+  const termo = busca.trim().toLowerCase()
+  const lista = expandido
+    ? registros.filter((r) => !termo || `${r.nome} ${r.descricao ?? ''} ${r.categoria ?? ''}`.toLowerCase().includes(termo))
+    : registros.slice(0, VISIVEIS)
+
+  const alternar = () => {
+    setExpandido(!expandido)
+    setBusca('')
+  }
 
   return (
-    <section className="panel transactions">
-      <div className="panel-heading">
-        <h2>{termo ? `Resultados (${encontrados.length})` : 'Últimas transações'}</h2>
-        {!termo && registros.length > VISIVEIS && (
-          <button type="button" className="text-link" aria-expanded={expandido} onClick={() => setExpandido((atual) => !atual)}>{expandido ? 'Ver menos' : 'Ver todas →'}</button>
-        )}
+    <>
+      <div className="section-head">
+        <h2>Atividade</h2>
+        {expandido && <SearchField valor={busca} onChange={setBusca} placeholder="Buscar transações..." autoFocus />}
+        {registros.length > 0 && <button type="button" className="text-link" aria-expanded={expandido} onClick={alternar}>{expandido ? 'Ver menos' : 'Ver tudo'}</button>}
       </div>
-      {lista.length === 0 ? <p className="empty-state">{carregando ? 'Carregando transações…' : 'Nenhuma transação encontrada.'}</p> : (
-        <ul className="transactions-list">
-          {lista.map((r) => {
-            const ganho = r.tipoRegistro === 'GANHO'
-            return (
-              <li key={r.id}>
-                <span className="transaction-icon"><Icon name={ganho ? 'up' : 'down'} size={18} /></span>
-                <div className="transaction-copy"><strong>{r.nome}</strong><small>{r.descricao || (ganho ? 'Receita' : 'Despesa')}</small></div>
-                <div className="transaction-value"><strong className={ganho ? 'ganho' : ''}>{ganho ? '+' : '−'} <AnimatedNumber value={r.valor} /></strong><small>{dataPt(r.data)}</small></div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </section>
+      <section className="card panel" aria-label="Movimentações">
+        <table className="data-table">
+          <thead><tr><th scope="col">Movimentação</th><th scope="col">Categoria</th><th scope="col">Valor</th></tr></thead>
+          <tbody>
+            {lista.length === 0 && <tr><td colSpan={3}>{carregando ? 'Carregando transações…' : 'Nenhuma transação encontrada.'}</td></tr>}
+            {lista.map((r) => {
+              const ganho = r.tipoRegistro === 'GANHO'
+              return (
+                <tr key={r.id}>
+                  <td title={r.descricao || undefined}>
+                    <div className="cell">
+                      <Icon name={ganho ? 'up' : 'down'} size={18} />
+                      <span><span className="visually-hidden">{ganho ? 'Receita: ' : 'Despesa: '}</span>{r.nome} <small className="transaction-date">{dataPt(r.data)}</small></span>
+                    </div>
+                  </td>
+                  <td><div className="cell"><Icon name="tag" size={18} /><span>{r.categoria ?? 'Outros'}</span></div></td>
+                  <td>{ganho ? '+' : '−'} <AnimatedNumber value={r.valor} /></td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </section>
+    </>
   )
 }
 

@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import type { Database, Queryable } from '../db/database.js'
+import { inferirCategoria } from '../domain/calculos.js'
 import { naoEncontrado } from '../lib/errors.js'
 import { centavosDoBanco, centavosParaBanco, emReais } from '../lib/money.js'
 import { dataIso, idParam, textoObrigatorio, validar, valorPositivo } from '../lib/validation.js'
@@ -39,6 +40,7 @@ export function registroParaJson(row: RegistroRow) {
     data: row.data,
     descricao: row.descricao,
     tipoRegistro: row.tipo_registro,
+    categoria: inferirCategoria(`${row.nome} ${row.descricao}`),
   }
 }
 

@@ -1,29 +1,42 @@
-import './SummaryCard.css'
+import type { CSSProperties } from 'react'
 import AnimatedNumber from './AnimatedNumber'
 import Icon, { type IconName } from './Icon'
+import Sparkline from './Sparkline'
+import './SummaryCard.css'
 
 type SummaryCardProps = {
   title: string
-  value: number
-  description?: string
-  /** Cor da descrição: verde quando a variação é favorável, vermelha quando não é. */
+  /** null quando não há valor ou enquanto os dados não chegam. */
+  value: number | null
+  format?: 'currency' | 'percent' | 'integer'
+  note?: string
+  /** Verde: favorável. Vermelho: desfavorável. */
   trend?: 'good' | 'bad'
-  icon: IconName
-  tone: 'blue' | 'green' | 'red'
-  animation?: 'income' | 'expense'
-  entryOrder?: 1 | 2 | 3 | 4
+  icon?: IconName
+  /** Cartão verde, para o valor principal da página. */
+  solid?: boolean
+  /** Valores dos últimos meses, desenhados como uma linha pequena. */
+  serie?: number[]
+  /** Move a nota após adicionar uma transação. */
+  highlight?: boolean
 }
 
-function SummaryCard({ title, value, description, trend, icon, tone, animation, entryOrder }: SummaryCardProps) {
+function SummaryCard({ title, value, format = 'currency', note, trend, icon, solid, serie, highlight }: SummaryCardProps) {
+  const inteiro = value === null || Number.isInteger(value)
+  // Centavos só aparecem quando existem.
+  const decimals = format === 'integer' || inteiro ? 0 : format === 'currency' ? 2 : 1
+  // Quantidade de caracteres do valor: números longos diminuem até caber em uma linha.
+  const tamanho = format === 'currency' ? (value ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: decimals, maximumFractionDigits: decimals }).length : 6
+
   return (
-    <article className={`stat-card stat-${tone}${entryOrder ? ` page-stagger page-stagger-${entryOrder}` : ''}`}>
-      <div className="stat-body">
-        <h3>{title}</h3>
-        <p className="stat-value"><AnimatedNumber value={value} /></p>
-        {description && <p className={`stat-description${trend ? ` ${trend}` : ''}`}>{description}</p>}
+    <section className={`card kpi${solid ? ' panel' : ''}${highlight ? ' highlight' : ''}`}>
+      <h2>{icon && <Icon name={icon} size={18} />}{title}</h2>
+      <div className="kpi-row">
+        <p className="kpi-value" style={{ '--tamanho': tamanho } as CSSProperties}>{value === null ? '—' : <AnimatedNumber value={value} format={format} decimals={decimals} />}</p>
+        {serie && serie.length > 1 && <Sparkline valores={serie} />}
       </div>
-      <div className={`stat-icon${animation ? ` arrow-${animation}` : ''}`}><Icon name={icon} size={22} /></div>
-    </article>
+      <p className={`kpi-note ${trend ?? ''}`}>{note ?? '\u00a0'}</p>
+    </section>
   )
 }
 

@@ -6,21 +6,21 @@ type Props = { meses: MesResumo[]; titulo?: string }
 type Ponto = MesResumo & { x: number; yEntradas: number; yDespesas: number }
 type Serie = 'yEntradas' | 'yDespesas'
 
-const ALTURA = 268
-const TOPO = 34
-const BASE = 226
-const ESQUERDA = 58
-const MARGEM_DIREITA = 2
-/** Respiro entre a moldura e o primeiro e o último mês. */
-const RECUO = 22
-const DIVISOES = 5
+const ALTURA = 256
+const TOPO = 14
+const BASE = 218
+const ESQUERDA = 42
+/** Respiro para o primeiro e o último rótulo. */
+const RECUO = 16
+const DIVISOES = 3
+const LARGURA_DICA = 140
 
 const moeda = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
-const eixo = (v: number) => (v >= 1000 ? `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}k` : `R$ ${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}`)
+const eixo = (v: number, topo: number) => (topo >= 1000 ? `${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}k` : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }))
 
 /** Arredonda o topo do eixo para que as divisões caiam em valores redondos. */
 function topoDoEixo(maior: number) {
-  if (maior <= 0) return 1000
+  if (maior <= 0) return 3000
   const passo = maior / DIVISOES
   const potencia = 10 ** Math.floor(Math.log10(passo))
   const multiplo = [1, 2, 2.5, 5, 10].find((m) => m * potencia >= passo) ?? 10
@@ -53,7 +53,7 @@ function area(pontos: Ponto[], serie: Serie) {
 }
 
 /** Exibe os totais mensais calculados pela API; aqui só se converte valor em posição no gráfico. */
-function MonthlyChart({ meses, titulo = 'Seu fluxo financeiro' }: Props) {
+function MonthlyChart({ meses, titulo = 'Fluxo mensal' }: Props) {
   const areaRef = useRef<HTMLDivElement>(null)
   const [largura, setLargura] = useState(640)
   const [mesAtivo, setMesAtivo] = useState<string | null>(null)
@@ -67,92 +67,58 @@ function MonthlyChart({ meses, titulo = 'Seu fluxo financeiro' }: Props) {
   }, [])
 
   const maximo = topoDoEixo(Math.max(0, ...meses.flatMap((m) => [m.entradas, m.despesas])))
-  const direita = largura - MARGEM_DIREITA
-  const passoX = (direita - ESQUERDA - 2 * RECUO) / Math.max(meses.length - 1, 1)
+  const passoX = (largura - ESQUERDA - 2 * RECUO) / Math.max(meses.length - 1, 1)
   const y = (valor: number) => BASE - (valor / maximo) * (BASE - TOPO)
   const pontos: Ponto[] = meses.map((m, i) => ({ ...m, x: ESQUERDA + RECUO + passoX * i, yEntradas: y(m.entradas), yDespesas: y(m.despesas) }))
   // Sem interação, o destaque fica no mês mais recente.
-  const destaque = pontos.find((p) => p.mes === mesAtivo) ?? pontos[pontos.length - 1]
-  const detalhado = destaque !== undefined && destaque.mes === mesAtivo
-  const meiaDica = detalhado ? 84 : 46
+  const marcado = pontos.find((p) => p.mes === mesAtivo) ?? pontos[pontos.length - 1]
+  const nomeDoMes = marcado?.rotuloCompleto.split(' ')[0].toLocaleLowerCase('pt-BR')
+  // A dica fica à esquerda do ponto e passa para a direita quando não cabe.
+  const dicaX = marcado && (marcado.x - LARGURA_DICA - 16 >= 0 ? marcado.x - LARGURA_DICA - 16 : marcado.x + 16)
 
   return (
-    <section className="panel flow-chart">
-      <div className="panel-heading">
-        <h2>{titulo}</h2>
-        <div className="flow-legend"><span><i className="serie-receitas" /> Receitas</span><span><i className="serie-despesas" /> Despesas</span></div>
-      </div>
-      <div className="flow-plot" ref={areaRef} onMouseLeave={() => setMesAtivo(null)}>
-        <svg width={largura} height={ALTURA} role="group" aria-label="Receitas e despesas por mês">
-          <defs>
-            <linearGradient id="flow-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--flow-end)" stopOpacity=".55" />
-              <stop offset="100%" stopColor="var(--flow-end)" stopOpacity=".03" />
-            </linearGradient>
-            {/* Em pixels: uma linha reta não tem altura para o gradiente relativo. */}
-            <linearGradient id="flow-stroke" gradientUnits="userSpaceOnUse" x1={ESQUERDA} y1="0" x2={direita} y2="0">
-              <stop offset="0%" stopColor="var(--flow-start)" />
-              <stop offset="100%" stopColor="var(--flow-end)" />
-            </linearGradient>
-          </defs>
-          {Array.from({ length: DIVISOES + 1 }, (_, i) => maximo * (1 - i / DIVISOES)).map((valor) => (
-            <g key={valor} className="flow-grid">
-              <line x1={ESQUERDA} x2={direita} y1={y(valor)} y2={y(valor)} />
-              <text x={0} y={y(valor) + 4}>{eixo(valor)}</text>
-            </g>
-          ))}
-          <path className="flow-axis" d={`M ${ESQUERDA} ${TOPO} V ${BASE}`} />
-          <g key={meses.map((m) => `${m.mes}:${m.entradas}:${m.despesas}`).join('|')} className="flow-series">
-            <path d={area(pontos, 'yEntradas')} fill="url(#flow-fill)" />
-            <path d={curva(pontos, 'yDespesas')} className="flow-line despesas" />
-            <path d={curva(pontos, 'yEntradas')} className="flow-line receitas" />
-            {pontos.map((p) => (
-              <g key={p.mes}>
-                <circle className="flow-point despesas" cx={p.x} cy={p.yDespesas} r={3.5} />
-                <circle className="flow-point receitas" cx={p.x} cy={p.yEntradas} r={5} />
+    <section className="card panel flow">
+      <div className="card-band"><h2>{titulo}</h2></div>
+      <div className="card-body">
+        <div className="flow-plot" ref={areaRef} onMouseLeave={() => setMesAtivo(null)}>
+          <svg width={largura} height={ALTURA} role="group" aria-label="Ganhos e gastos por mês">
+            {Array.from({ length: DIVISOES + 1 }, (_, i) => maximo * (1 - i / DIVISOES)).map((valor) => (
+              <g key={valor} className="flow-grid">
+                <line x1={ESQUERDA} x2={largura} y1={y(valor)} y2={y(valor)} />
+                <text x={0} y={y(valor) + 4}>{eixo(valor, maximo)}</text>
               </g>
             ))}
-          </g>
-          {destaque && (
-            <g>
-              <line className="flow-cursor" x1={destaque.x} x2={destaque.x} y1={Math.min(destaque.yEntradas, destaque.yDespesas)} y2={BASE} />
-              <rect className="flow-month-active" x={destaque.x - 21} y={BASE + 11} width={42} height={24} rx={8} />
-              <circle className="flow-point despesas" cx={destaque.x} cy={destaque.yDespesas} r={5} />
-              <circle className="flow-point receitas" cx={destaque.x} cy={destaque.yEntradas} r={6.5} />
-            </g>
+            <path d={area(pontos, 'yEntradas')} className="flow-area" />
+            {marcado && <line className="flow-guide" x1={marcado.x} x2={marcado.x} y1={marcado.yEntradas} y2={BASE} />}
+            <path d={curva(pontos, 'yEntradas')} className="flow-line ganhos" />
+            <path d={curva(pontos, 'yDespesas')} className="flow-line gastos" />
+            {marcado && <circle className="flow-point" cx={marcado.x} cy={marcado.yEntradas} r={6} />}
+            {pontos.map((p) => (
+              <g key={p.mes}>
+                <text className="flow-month" x={p.x} y={BASE + 26} textAnchor="middle">{p.rotulo}</text>
+                <rect
+                  className="flow-hit"
+                  x={p.x - passoX / 2} y={1} width={passoX} height={ALTURA - 2}
+                  tabIndex={0} role="img"
+                  aria-label={`${p.rotuloCompleto}. Ganhos: ${moeda(p.entradas)}. Gastos: ${moeda(p.despesas)}.`}
+                  onMouseEnter={() => setMesAtivo(p.mes)}
+                  onFocus={() => setMesAtivo(p.mes)}
+                  onBlur={() => setMesAtivo(null)}
+                  onClick={() => setMesAtivo(p.mes)}
+                />
+              </g>
+            ))}
+          </svg>
+          {marcado && (
+            <div className="flow-tooltip" aria-hidden="true" style={{ width: LARGURA_DICA, left: dicaX, top: marcado.yEntradas }}>
+              <span>{marcado.rotulo}</span>: {moeda(marcado.entradas)}
+            </div>
           )}
-          {pontos.map((p) => (
-            <g key={p.mes}>
-              <text className={`flow-month${p === destaque ? ' active' : ''}`} x={p.x} y={BASE + 27} textAnchor="middle">{p.rotulo}</text>
-              <rect
-                className="flow-hit"
-                x={p.x - passoX / 2} y={0} width={passoX} height={ALTURA}
-                tabIndex={0} role="img"
-                aria-label={`${p.rotuloCompleto}. Receitas: ${moeda(p.entradas)}. Despesas: ${moeda(p.despesas)}.`}
-                onMouseEnter={() => setMesAtivo(p.mes)}
-                onFocus={() => setMesAtivo(p.mes)}
-                onBlur={() => setMesAtivo(null)}
-                onClick={() => setMesAtivo(p.mes)}
-              />
-            </g>
-          ))}
-        </svg>
-        {destaque && (
-          <div
-            className={`flow-tooltip${detalhado ? ' detalhado' : ''}`}
-            aria-hidden="true"
-            style={{
-              left: Math.min(largura - meiaDica, Math.max(meiaDica, destaque.x)),
-              top: Math.max(detalhado ? 76 : 28, Math.min(destaque.yEntradas, detalhado ? destaque.yDespesas : Infinity) - 10),
-            }}
-          >
-            {detalhado ? (
-              <>
-                <strong>{destaque.rotuloCompleto}</strong>
-                <span><i className="serie-receitas" /> Receitas <b>{moeda(destaque.entradas)}</b></span>
-                <span><i className="serie-despesas" /> Despesas <b>{moeda(destaque.despesas)}</b></span>
-              </>
-            ) : moeda(destaque.entradas)}
+        </div>
+        {marcado && (
+          <div className="flow-footer">
+            <p><strong>{moeda(marcado.entradas - marcado.despesas)}</strong> de saldo em {nomeDoMes}</p>
+            <div className="flow-legend"><span className="ganhos"><i />Ganhos</span><span><i />Gastos: {moeda(marcado.despesas)}</span></div>
           </div>
         )}
       </div>

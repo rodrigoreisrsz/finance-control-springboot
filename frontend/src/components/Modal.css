@@ -1,0 +1,8 @@
+.modal { width: min(440px, calc(100% - 28px)); max-height: calc(100dvh - 28px); padding: 0; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: var(--radius); background: var(--solid); color: var(--ink); }
+.modal::backdrop { background: rgb(19 26 20 / .6); }
+.modal header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 14px 0 var(--pad); }
+.modal header h2 { font-size: var(--text-title); line-height: 1.3; overflow-wrap: anywhere; }
+.modal header .icon-button { font-size: 22px; }
+.modal-body { padding: 16px var(--pad) 22px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+@media (max-width: 760px) { .modal-actions > * { flex: 1; } }

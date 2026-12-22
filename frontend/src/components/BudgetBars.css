@@ -1,0 +1,11 @@
+.budget-caption { color: var(--muted); font-size: var(--text-meta); }
+.budget-bars { display: flex; justify-content: space-between; gap: 6px; min-height: 274px; margin: 0; list-style: none; }
+.budget-bars li { display: flex; flex: 1; flex-direction: column; align-items: center; max-width: 44px; }
+.budget-bars li > div { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; width: 100%; padding-top: 22px; }
+.budget-bars i { flex: none; width: min(26px, 100%); border-radius: 2px; background: var(--mark); }
+.budget-bars b { margin-bottom: 6px; color: var(--muted); font-size: 11px; line-height: 1; }
+.budget-bars small { margin-top: 14px; color: var(--muted); font-size: 11px; font-weight: 700; line-height: 1.2; text-transform: uppercase; }
+.budget-bars .atual i { background: var(--accent-fill); }
+.budget-bars .atual :is(b, small) { color: var(--ink); }
+.budget-bars .excedido b { color: var(--negative); }
+.budget-bars .atual.excedido i { background: var(--red-fill); }

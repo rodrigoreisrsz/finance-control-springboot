@@ -57,77 +57,64 @@ function NewRegistro() {
   return (
     <div className="dashboard-layout">
       <Sidebar />
-      <main className="dashboard-content new-registro-content">
-        <Topbar />
-        <header className="new-registro-topline page-stagger page-stagger-1">
-          <div>
-            <Link to="/dashboard" className="back-link">← Voltar ao painel</Link>
-            <h1>Adicionar registro</h1>
-            <p className="new-registro-intro">Registre uma entrada ou despesa e mantenha suas finanças em dia.</p>
+      <main className="dashboard-content">
+        <Topbar titulo="Novo registro" />
+
+        <div className="canvas">
+          <div className="split">
+            <section className="card">
+              <div className="card-band"><h2>Dados do registro</h2></div>
+              <form className="card-body form-grid" onSubmit={handleSubmit}>
+                <div className="registro-type" role="group" aria-label="Tipo de registro">
+                  <button type="button" aria-pressed={tipo === 'GANHO'} onClick={() => setTipo('GANHO')}><Icon name="up" size={16} /> Entrada</button>
+                  <button type="button" aria-pressed={tipo === 'GASTO'} onClick={() => setTipo('GASTO')}><Icon name="down" size={16} /> Despesa</button>
+                </div>
+
+                <label className="field">
+                  Valor (R$)
+                  <input className="input registro-amount" inputMode="decimal" autoComplete="off" value={valor} onChange={(event) => setValor(event.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" required />
+                </label>
+
+                <div className="registro-form-row">
+                  <label className="field">
+                    Nome
+                    <input className="input" value={nome} onChange={(event) => setNome(event.target.value)} placeholder={tipo === 'GANHO' ? 'Ex.: Salário' : 'Ex.: Mercado'} maxLength={100} required />
+                  </label>
+                  <label className="field">
+                    Data
+                    <input className="input" type="date" value={data} onChange={(event) => setData(event.target.value)} required />
+                  </label>
+                </div>
+
+                <label className="field">
+                  Descrição (opcional)
+                  <textarea className="input" value={descricao} onChange={(event) => setDescricao(event.target.value)} rows={3} maxLength={300} />
+                </label>
+
+                {erro && <div className="panel-alert error" role="alert">{erro}</div>}
+                {sucesso && <div className="panel-alert" role="status">Registro salvo.</div>}
+
+                <div className="registro-actions">
+                  <Link to="/dashboard" className="ghost-button">Cancelar</Link>
+                  <button className="primary-button" type="submit" disabled={salvando || sucesso}>
+                    {salvando ? 'Salvando...' : sucesso ? 'Salvo' : 'Salvar'}
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <aside className="card" aria-label="Prévia do registro">
+              <div className="card-band"><h2>Prévia</h2></div>
+              <div className="card-body registro-preview">
+                <p>{nome.trim() || (tipo === 'GANHO' ? 'Entrada' : 'Despesa')}</p>
+                <p className={`preview-amount ${tipo === 'GASTO' ? 'bad' : 'good'}`}>{tipo === 'GASTO' ? '−' : '+'} R$ {valor.trim() || '0,00'}</p>
+                <dl>
+                  <div><dt>Data</dt><dd>{data ? new Date(`${data}T12:00:00`).toLocaleDateString('pt-BR') : 'Não definida'}</dd></div>
+                  <div><dt>Tipo</dt><dd>{tipo === 'GANHO' ? 'Entrada' : 'Despesa'}</dd></div>
+                </dl>
+              </div>
+            </aside>
           </div>
-          <div className="new-registro-top-icon" aria-hidden="true"><Icon name="plus" size={26} /></div>
-        </header>
-
-        <div className="new-registro-columns page-stagger page-stagger-2">
-          <section className="new-registro-form-card">
-            <div className="new-registro-step"><span>1</span><div><h2>Que tipo de registro?</h2><p>Escolha uma opção para continuar.</p></div></div>
-
-            <div className="registro-type-options" role="group" aria-label="Tipo de registro">
-              <button type="button" className={`registro-type-option income-option${tipo === 'GANHO' ? ' selected' : ''}`} aria-pressed={tipo === 'GANHO'} onClick={() => setTipo('GANHO')}>
-                <span className="registro-option-icon"><Icon name="up" /></span>
-                <span className="registro-option-copy"><strong>Entrada</strong><small>Dinheiro que você recebeu</small></span>
-                <span className="registro-option-check">{tipo === 'GANHO' ? '✓' : '+'}</span>
-              </button>
-              <button type="button" className={`registro-type-option expense-option${tipo === 'GASTO' ? ' selected' : ''}`} aria-pressed={tipo === 'GASTO'} onClick={() => setTipo('GASTO')}>
-                <span className="registro-option-icon"><Icon name="down" /></span>
-                <span className="registro-option-copy"><strong>Despesa</strong><small>Dinheiro que você gastou</small></span>
-                <span className="registro-option-check">{tipo === 'GASTO' ? '✓' : '+'}</span>
-              </button>
-            </div>
-
-            <div className="new-registro-step form-step"><span>2</span><div><h2>Detalhes do registro</h2><p>Preencha as informações abaixo.</p></div></div>
-
-            <form className="new-registro-form" onSubmit={handleSubmit}>
-              <label htmlFor="registro-nome">Nome do registro <span>*</span></label>
-              <input id="registro-nome" value={nome} onChange={(event) => setNome(event.target.value)} placeholder={tipo === 'GANHO' ? 'Ex.: Salário, freelance...' : 'Ex.: Mercado, aluguel...'} maxLength={100} required />
-
-              <div className="registro-form-row">
-                <div className="registro-field">
-                  <label htmlFor="registro-valor">Valor (R$) <span>*</span></label>
-                  <div className="registro-money-input"><span>R$</span><input id="registro-valor" inputMode="decimal" value={valor} onChange={(event) => setValor(event.target.value.replace(/[^0-9.,]/g, ''))} placeholder="0,00" required /></div>
-                </div>
-                <div className="registro-field">
-                  <label htmlFor="registro-data">Data <span>*</span></label>
-                  <input id="registro-data" type="date" value={data} onChange={(event) => setData(event.target.value)} required />
-                </div>
-              </div>
-
-              <label htmlFor="registro-descricao">Descrição <small>(opcional)</small></label>
-              <textarea id="registro-descricao" value={descricao} onChange={(event) => setDescricao(event.target.value)} placeholder="Adicione uma observação para lembrar depois..." rows={3} maxLength={300} />
-
-              {erro && <div className="registro-feedback error-feedback" role="alert">{erro}</div>}
-              {sucesso && <div className="registro-feedback success-feedback" role="status">✓ Registro salvo! Voltando ao painel...</div>}
-
-              <div className="registro-form-actions">
-                <Link to="/dashboard" className="registro-cancel-button">Cancelar</Link>
-                <button className={`registro-submit-button ${tipo === 'GASTO' ? 'submit-expense' : ''}`} type="submit" disabled={salvando || sucesso}>
-                  {salvando ? 'Salvando...' : sucesso ? 'Salvo ✓' : 'Salvar registro →'}
-                </button>
-              </div>
-            </form>
-          </section>
-
-          <aside className={`registro-preview-card ${tipo === 'GASTO' ? 'preview-expense' : ''}`}>
-            <div className="preview-card-top"><span className="preview-dot" /> Prévia do registro</div>
-            <div className="preview-icon"><Icon name={tipo === 'GANHO' ? 'up' : 'down'} size={24} /></div>
-            <p className="preview-type-label">{tipo === 'GANHO' ? 'Entrada selecionada' : 'Despesa selecionada'}</p>
-            <h2>{nome.trim() || (tipo === 'GANHO' ? 'Sua nova entrada' : 'Sua nova despesa')}</h2>
-            <strong className="preview-amount">{tipo === 'GASTO' ? '− ' : '+ '}R$ {valor.trim() || '0,00'}</strong>
-            <div className="preview-divider" />
-            <div className="preview-detail"><span>Data</span><strong>{data ? new Date(`${data}T12:00:00`).toLocaleDateString('pt-BR') : 'Não definida'}</strong></div>
-            <div className="preview-detail"><span>Categoria</span><strong>{tipo === 'GANHO' ? 'Entrada' : 'Despesa'}</strong></div>
-            <p className="preview-tip">{tipo === 'GANHO' ? '✨ Cada entrada é um passo para seus objetivos.' : '💡 Acompanhar despesas ajuda você a cuidar do seu dinheiro.'}</p>
-          </aside>
         </div>
       </main>
     </div>

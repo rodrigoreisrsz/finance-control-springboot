@@ -1,4 +1,3 @@
-.theme-toggle { position: relative; overflow: hidden; }
-.theme-toggle span { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: rotate(90deg) scale(.5); transition: transform .5s cubic-bezier(.25, 1, .5, 1), opacity .5s cubic-bezier(.25, 1, .5, 1); }
-.theme-toggle span.visivel { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .theme-toggle span { transition: none; } }
+.theme-toggle { position: relative; }
+.theme-toggle span { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity .2s; }
+.theme-toggle span.visivel { opacity: 1; }

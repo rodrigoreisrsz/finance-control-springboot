@@ -47,17 +47,12 @@ function TelegramCard() {
   })
 
   return (
-    <section className="settings-section page-stagger page-stagger-3">
-      <div className="settings-section-heading">
-        <div>
-          <p className="eyebrow">Integrações</p>
-          <h2>Telegram</h2>
-          <p>Registre ganhos e gastos enviando texto ou áudio ao bot. Exemplo: “Gastei 20R$, sorvete, hoje”.</p>
-        </div>
-      </div>
-
-      {erro && <div className="settings-alert error" role="alert">{erro}</div>}
-      {!status ? !erro && <div className="settings-empty">Consultando conexão…</div> : (
+    <section className="card">
+      <div className="card-band"><h2>Telegram</h2></div>
+      <div className="card-body">
+      <p className="telegram-hint">Envie texto ou áudio ao bot. Ex.: “Gastei 20R$, sorvete, hoje”.</p>
+      {erro && <div className="panel-alert error" role="alert">{erro}</div>}
+      {!status ? !erro && <div className="empty-state">Consultando conexão…</div> : (
         <div className="profile-details telegram-status">
           <div className="profile-detail" aria-live="polite">
             <span>Situação</span>
@@ -65,12 +60,13 @@ function TelegramCard() {
             {link && <span>O link vale por 10 minutos. No Telegram, toque em “Iniciar”.</span>}
           </div>
           {status.vinculado
-            ? <button type="button" className="settings-secondary-button" onClick={() => void desconectar()} disabled={ocupado}>Desconectar</button>
+            ? <button type="button" className="ghost-button" onClick={() => void desconectar()} disabled={ocupado}>Desconectar</button>
             : link
-              ? <a className="settings-primary-button telegram-link" href={link} target="_blank" rel="noreferrer">Abrir no Telegram</a>
-              : status.disponivel && <button type="button" className="settings-secondary-button" onClick={() => void conectar()} disabled={ocupado}>{ocupado ? 'Gerando link…' : 'Conectar Telegram'}</button>}
+              ? <a className="primary-button" href={link} target="_blank" rel="noreferrer">Abrir no Telegram</a>
+              : status.disponivel && <button type="button" className="ghost-button" onClick={() => void conectar()} disabled={ocupado}>{ocupado ? 'Gerando link…' : 'Conectar Telegram'}</button>}
         </div>
       )}
+      </div>
     </section>
   )
 }

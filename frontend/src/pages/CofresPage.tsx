@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import Sidebar from '../components/Sidebar'
-import Icon from '../components/Icon'
+import Modal from '../components/Modal'
 import Topbar from '../components/Topbar'
+import SummaryCard from '../components/SummaryCard'
 import AnimatedNumber from '../components/AnimatedNumber'
 import {
   buscarResumoCofres,
@@ -80,6 +81,7 @@ function CofresPage() {
   const { totalGuardado, totalMeta, progressoGeral } = resumo
 
   const abrirFormularioCriacao = () => {
+    setErro('')
     setEditingId(null)
     setNome('')
     setMeta('')
@@ -88,6 +90,7 @@ function CofresPage() {
   }
 
   const abrirFormularioEdicao = (cofre: Cofre) => {
+    setErro('')
     setEditingId(cofre.id)
     setNome(cofre.nome)
     setMeta(valorParaInput(cofre.meta))
@@ -96,6 +99,7 @@ function CofresPage() {
   }
 
   const fecharModalCriacao = () => {
+    setErro('')
     setShowCreateModal(false)
     setEditingId(null)
     setNome('')
@@ -104,6 +108,7 @@ function CofresPage() {
   }
 
   const abrirModalAporte = (cofre: Cofre) => {
+    setErro('')
     setSelectedCofre(cofre)
     setValorAporte('')
     setDataAporte(hojeLocal())
@@ -111,12 +116,14 @@ function CofresPage() {
   }
 
   const fecharModalAporte = () => {
+    setErro('')
     setShowAporteModal(false)
     setSelectedCofre(null)
     setValorAporte('')
   }
 
   const abrirModalHistorico = async (cofre: Cofre) => {
+    setErro('')
     setSelectedCofre(cofre)
     setShowHistoryModal(true)
     setCarregandoHistorico(true)
@@ -132,6 +139,7 @@ function CofresPage() {
   }
 
   const fecharModalHistorico = () => {
+    setErro('')
     setShowHistoryModal(false)
     setSelectedCofre(null)
     setHistoricoAportes([])
@@ -219,250 +227,146 @@ function CofresPage() {
     }
   }
 
+  const modalAberto = showCreateModal || showAporteModal || showHistoryModal
+  // O diálogo cobre a página, então o erro aparece dentro dele quando está aberto.
+  const alertaErro = erro && <div className="panel-alert error" role="alert">{erro}</div>
+
   return (
     <div className="dashboard-layout">
       <Sidebar />
-      <main className="dashboard-content cofres-page-content">
-        <Topbar onSearch={setSearch} placeholder="Buscar metas..." />
+      <main className="dashboard-content">
+        <Topbar titulo="Metas" busca={{ valor: search, onChange: setSearch, placeholder: 'Buscar metas...' }} />
 
-        <header className="cofres-header page-stagger page-stagger-1">
-          <div>
-            <h1>Cofres e Metas</h1>
-            <p>Organize seus objetivos e acompanhe sua evolução financeira.</p>
-          </div>
+        <div className="canvas">
+          {!modalAberto && alertaErro}
+          {feedback && <div className="panel-alert" role="status">{feedback}</div>}
 
-          <div className="cofres-header-actions">
-            <button type="button" className="ghost-button" onClick={() => {
-              const alvo = selectedCofre ?? cofres[0]
-              if (alvo) abrirModalHistorico(alvo)
-            }} disabled={cofres.length === 0}>
-              Ver histórico
-            </button>
-            <button type="button" className="primary-button" onClick={abrirFormularioCriacao}>
-              + Criar cofre
-            </button>
-          </div>
-        </header>
+          <section className="kpis kpis-3" aria-label="Resumo dos cofres">
+            <SummaryCard solid icon="piggy" title="Total guardado" value={carregando ? null : totalGuardado} note={`de ${totalMeta.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`} />
+            <SummaryCard title="Progresso geral" value={carregando ? null : Math.round(progressoGeral)} format="percent" />
+            <SummaryCard title="Cofres ativos" value={carregando ? null : resumo.quantidade} format="integer" />
+          </section>
 
-        {erro && <div className="panel-alert error" role="alert">{erro}</div>}
-        {feedback && <div className="panel-alert success" role="status">{feedback}</div>}
-
-        <section className="cofres-summary">
-          <article className="cofres-tile page-stagger page-stagger-1">
-            <div className="cofres-tile-header">
-              <span className="cofres-tile-icon"><Icon name="wallet" /></span>
-              <span className="cofres-tile-label">Total guardado</span>
+          <section className="card">
+            <div className="card-band"><h2>Seus cofres</h2><button type="button" className="primary-button" onClick={abrirFormularioCriacao}>Criar cofre</button></div>
+            <div className="card-body">
+              {carregando ? (
+                <p className="empty-state">Carregando cofres…</p>
+              ) : filteredCofres.length === 0 ? (
+                <p className="empty-state">{search.trim() ? 'Nenhum cofre encontrado.' : 'Nenhum cofre criado.'}</p>
+              ) : (
+                <ul className="cofres-list">
+                  {filteredCofres.map((cofre) => (
+                    <li key={cofre.id}>
+                      <div className="cofre-name">
+                        <h3>{cofre.nome}</h3>
+                        <p>{cofre.metaAlcancada ? <span className="good">Meta alcançada</span> : <>Faltam <AnimatedNumber value={cofre.restante} /></>}</p>
+                      </div>
+                      <div className="cofre-progress">
+                        <div className="progress-track" role="progressbar" aria-label={`Progresso do cofre ${cofre.nome}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(cofre.percentual)}>
+                          {cofre.percentual > 0 && <div className={`progress-fill${cofre.metaAlcancada ? ' done' : ''}`} style={{ width: `${Math.min(cofre.percentual, 100)}%` }} />}
+                        </div>
+                        <span>{Math.round(cofre.percentual)}%</span>
+                      </div>
+                      <div className="cofre-values">
+                        <strong><AnimatedNumber value={cofre.valorAtual} /></strong>
+                        <p>de <AnimatedNumber value={cofre.meta} /></p>
+                      </div>
+                      <div className="cofre-actions" role="group" aria-label={`Ações do cofre ${cofre.nome}`}>
+                        <button type="button" className="ghost-button" onClick={() => abrirModalAporte(cofre)}>Adicionar aporte</button>
+                        <button type="button" className="text-link" onClick={() => abrirModalHistorico(cofre)}>Histórico</button>
+                        <button type="button" className="text-link" onClick={() => abrirFormularioEdicao(cofre)}>Editar</button>
+                        <button type="button" className="text-link danger" onClick={() => deletarCofre(cofre)}>Excluir</button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            <strong><AnimatedNumber value={totalGuardado} /></strong>
-            <small>de <AnimatedNumber value={totalMeta || 0} /></small>
-          </article>
-
-          <article className="cofres-tile progress-tile page-stagger page-stagger-2">
-            <div className="cofres-tile-header">
-              <span className="cofres-tile-icon"><Icon name="chart" /></span>
-              <span className="cofres-tile-label">Progresso geral</span>
-            </div>
-            <div key={progressoGeral} className="cofres-tile-ring chart-reveal" style={{ background: `conic-gradient(var(--primary) ${progressoGeral}%, var(--icon-tile) 0)` }}>
-              <span><AnimatedNumber value={Math.round(progressoGeral)} format="percent" /></span>
-            </div>
-            <small><AnimatedNumber value={totalGuardado} /> / <AnimatedNumber value={totalMeta || 0} /></small>
-          </article>
-
-          <article className="cofres-tile page-stagger page-stagger-3">
-            <div className="cofres-tile-header">
-              <span className="cofres-tile-icon"><Icon name="target" /></span>
-              <span className="cofres-tile-label">Cofres ativos</span>
-            </div>
-            <strong><AnimatedNumber value={resumo.quantidade} format="integer" /></strong>
-            <small>{resumo.quantidade === 1 ? 'cofre criado' : 'cofres criados'}</small>
-          </article>
-        </section>
-
-        <section className="cofres-main page-stagger page-stagger-3">
-          <div className="cofres-list-section">
-            <div className="section-title-row">
-              <h2>Seus cofres e metas</h2>
-            </div>
-
-            {carregando ? (
-              <div className="empty-state">Carregando cofres…</div>
-            ) : filteredCofres.length === 0 ? (
-              <div className="empty-state">Nenhum cofre encontrado. Comece criando sua primeira meta.</div>
-            ) : (
-              <div className="cofres-grid">
-                {filteredCofres.map((cofre) => {
-                  const { valorAtual: atual, meta: metaValor, restante, percentual, metaAlcancada } = cofre
-
-                  return (
-                    <article key={cofre.id} className="goal-card-item">
-                      <div className="goal-card-top">
-                        <div className="goal-card-icon"><Icon name="target" size={22} /></div>
-                        <button type="button" className="goal-menu-button" aria-label={`Ações do cofre ${cofre.nome}`}>
-                          ⋯
-                        </button>
-                      </div>
-
-                      <div className="goal-card-actions">
-                        <button type="button" onClick={() => abrirModalAporte(cofre)}>Adicionar aporte</button>
-                        <button type="button" onClick={() => abrirFormularioEdicao(cofre)}>Editar</button>
-                        <button type="button" onClick={() => abrirModalHistorico(cofre)}>Histórico</button>
-                        <button type="button" className="danger" onClick={() => deletarCofre(cofre)}>Excluir</button>
-                      </div>
-
-                      <h3>{cofre.nome}</h3>
-
-                      <div className="goal-card-values">
-                        <span>Guardado</span>
-                        <strong><AnimatedNumber value={atual} /></strong>
-                        <small>Meta <AnimatedNumber value={metaValor} /></small>
-                      </div>
-
-                      <div className="progress-track" role="progressbar" aria-label={`Progresso do cofre ${cofre.nome}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percentual)}>
-                        <div className="progress-fill" style={{ width: `${percentual}%` }} />
-                      </div>
-
-                      <div className="goal-card-footer">
-                        <span><AnimatedNumber value={Math.round(percentual)} format="percent" /></span>
-                        <span>{metaAlcancada ? 'Meta alcançada' : <>Faltam <AnimatedNumber value={restante} /></>}</span>
-                      </div>
-
-                      <div className="goal-card-meta">
-                        <span>Meta</span>
-                        <strong><AnimatedNumber value={metaValor} /></strong>
-                      </div>
-                    </article>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-
-          <aside className="goal-side-card">
-            <div className="side-card-illustration" aria-hidden="true"><Icon name="rocket" size={34} /></div>
-            <h3>Grandes sonhos começam com pequenos passos!</h3>
-            <p>Continue poupando e construindo o futuro que você quer.</p>
-            <button type="button" className="primary-button" onClick={abrirFormularioCriacao}>+ Criar cofre</button>
-          </aside>
-        </section>
+          </section>
+        </div>
       </main>
 
       {showCreateModal && (
-        <div className="modal-backdrop" onClick={fecharModalCriacao}>
-          <div className="modal-card" onClick={(event) => event.stopPropagation()}>
-            <div className="modal-header">
-              <div>
-                <p className="eyebrow">{editingId !== null ? 'Editar cofre' : 'Novo cofre'}</p>
-                <h3>{editingId !== null ? 'Atualizar objetivo' : 'Criar novo cofre'}</h3>
-              </div>
-              <button type="button" className="close-button" onClick={fecharModalCriacao} aria-label="Fechar modal">×</button>
+        <Modal titulo={editingId !== null ? 'Editar cofre' : 'Novo cofre'} onClose={fecharModalCriacao}>
+          <form className="form-grid" onSubmit={salvarCofre}>
+            {alertaErro}
+            <label className="field">
+              Nome do cofre
+              <input className="input" value={nome} onChange={(event) => setNome(event.target.value)} placeholder="Ex.: Reserva de emergência" maxLength={80} required />
+            </label>
+
+            <label className="field">
+              Meta (R$)
+              <input className="input" value={meta} onChange={(event) => setMeta(event.target.value.replace(/[^0-9.,]/g, ''))} placeholder="5000,00" inputMode="decimal" required />
+            </label>
+
+            {/* A edição não altera o depósito; para somar valores existe o aporte. */}
+            {editingId === null && (
+              <label className="field">
+                <span>Depósito inicial <small>(opcional)</small></span>
+                <input className="input" value={deposito} onChange={(event) => setDeposito(event.target.value.replace(/[^0-9.,]/g, ''))} placeholder="250,00" inputMode="decimal" />
+              </label>
+            )}
+
+            <div className="modal-actions">
+              <button type="button" className="ghost-button" onClick={fecharModalCriacao}>Cancelar</button>
+              <button type="submit" className="primary-button" disabled={salvando}>
+                {salvando ? 'Salvando...' : editingId !== null ? 'Salvar alterações' : 'Criar cofre'}
+              </button>
             </div>
-
-            <form onSubmit={salvarCofre} className="cofre-form">
-              <label>
-                Nome do cofre
-                <input value={nome} onChange={(event) => setNome(event.target.value)} placeholder="Ex.: Comprar um iPhone" maxLength={80} required />
-              </label>
-
-              <label>
-                Meta (R$)
-                <input value={meta} onChange={(event) => setMeta(event.target.value.replace(/[^0-9.,]/g, ''))} placeholder="5000,00" inputMode="decimal" required />
-              </label>
-
-              <label>
-                Depósito inicial (opcional)
-                <input value={deposito} onChange={(event) => setDeposito(event.target.value.replace(/[^0-9.,]/g, ''))} placeholder="250,00" inputMode="decimal" />
-              </label>
-
-              <div className="modal-actions">
-                <button type="button" className="ghost-button" onClick={fecharModalCriacao}>Cancelar</button>
-                <button type="submit" className="primary-button" disabled={salvando}>
-                  {salvando ? 'Salvando...' : editingId !== null ? 'Salvar alterações' : 'Criar cofre'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Modal>
       )}
 
       {showAporteModal && selectedCofre && (
-        <div className="modal-backdrop" onClick={fecharModalAporte}>
-          <div className="modal-card" onClick={(event) => event.stopPropagation()}>
-            <div className="modal-header">
-              <div>
-                <p className="eyebrow">Adicionar aporte</p>
-                <h3>{selectedCofre.nome}</h3>
-              </div>
-              <button type="button" className="close-button" onClick={fecharModalAporte} aria-label="Fechar modal">×</button>
+        <Modal titulo={`Aporte: ${selectedCofre.nome}`} onClose={fecharModalAporte}>
+          <form className="form-grid" onSubmit={salvarAporte}>
+            {alertaErro}
+            <label className="field">
+              Valor do aporte (R$)
+              <input className="input" value={valorAporte} onChange={(event) => setValorAporte(event.target.value.replace(/[^0-9.,]/g, ''))} placeholder="250,00" inputMode="decimal" required />
+            </label>
+
+            <label className="field">
+              Data do aporte
+              <input className="input" type="date" value={dataAporte} onChange={(event) => setDataAporte(event.target.value)} required />
+            </label>
+
+            <div className="modal-actions">
+              <button type="button" className="ghost-button" onClick={fecharModalAporte}>Cancelar</button>
+              <button type="submit" className="primary-button" disabled={salvando}>
+                {salvando ? 'Salvando...' : 'Adicionar aporte'}
+              </button>
             </div>
-
-            <form onSubmit={salvarAporte} className="cofre-form">
-              <label>
-                Valor do aporte (R$)
-                <input value={valorAporte} onChange={(event) => setValorAporte(event.target.value.replace(/[^0-9.,]/g, ''))} placeholder="250,00" inputMode="decimal" required />
-              </label>
-
-              <label>
-                Data do aporte
-                <input type="date" value={dataAporte} onChange={(event) => setDataAporte(event.target.value)} required />
-              </label>
-
-              <div className="modal-actions">
-                <button type="button" className="ghost-button" onClick={fecharModalAporte}>Cancelar</button>
-                <button type="submit" className="primary-button" disabled={salvando}>
-                  {salvando ? 'Salvando...' : 'Adicionar aporte'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Modal>
       )}
 
       {showHistoryModal && selectedCofre && (
-        <div className="modal-backdrop" onClick={fecharModalHistorico}>
-          <div className="modal-card history-card" onClick={(event) => event.stopPropagation()}>
-            <div className="modal-header">
-              <div>
-                <p className="eyebrow">Histórico</p>
-                <h3>{selectedCofre.nome}</h3>
-              </div>
-              <button type="button" className="close-button" onClick={fecharModalHistorico} aria-label="Fechar histórico">×</button>
-            </div>
+        <Modal titulo={`Histórico: ${selectedCofre.nome}`} onClose={fecharModalHistorico}>
+          {alertaErro}
+          <p className="history-total"><strong><AnimatedNumber value={selectedCofre.valorAtual} /></strong> de <AnimatedNumber value={selectedCofre.meta} /></p>
 
-            <div className="history-body">
-              <p>Aportes registrados neste cofre, do mais recente para o mais antigo.</p>
-              <div className="history-summary">
-                <span>Valor atual</span>
-                <strong><AnimatedNumber value={selectedCofre.valorAtual} /></strong>
-              </div>
-              <div className="history-summary">
-                <span>Meta</span>
-                <strong><AnimatedNumber value={selectedCofre.meta} /></strong>
-              </div>
+          {carregandoHistorico ? (
+            <p className="empty-state">Carregando histórico…</p>
+          ) : historicoAportes.length === 0 ? (
+            !erro && <p className="empty-state">Nenhum aporte registrado para este cofre.</p>
+          ) : (
+            <ul className="history-list" aria-label="Aportes, do mais recente para o mais antigo">
+              {historicoAportes.map((aporte) => (
+                <li key={aporte.id}>
+                  <span>{formatarData(aporte.data)}</span>
+                  <strong>+ <AnimatedNumber value={aporte.valor} /></strong>
+                </li>
+              ))}
+            </ul>
+          )}
 
-              {carregandoHistorico ? (
-                <div className="empty-state">Carregando histórico…</div>
-              ) : historicoAportes.length === 0 ? (
-                <div className="empty-state">Nenhum aporte registrado para este cofre.</div>
-              ) : (
-                <div className="history-list">
-                  {historicoAportes.map((aporte) => (
-                    <div key={aporte.id} className="history-entry">
-                      <div>
-                        <strong><AnimatedNumber value={aporte.valor} /></strong>
-                        <small>{formatarData(aporte.data)}</small>
-                      </div>
-                      <span>{aporte.cofreNome}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="modal-actions">
-              <button type="button" className="primary-button" onClick={fecharModalHistorico}>Fechar</button>
-            </div>
+          <div className="modal-actions">
+            <button type="button" className="ghost-button" onClick={fecharModalHistorico}>Fechar</button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

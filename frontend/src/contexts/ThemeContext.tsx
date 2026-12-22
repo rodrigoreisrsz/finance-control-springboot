@@ -7,8 +7,8 @@ type ThemeContextValue = {
   toggleTheme: (origem?: { x: number; y: number }) => void
 }
 
-// Chave nova: a anterior gravava "light" mesmo sem escolha do usuário, e o padrão agora é o azul-escuro.
-const THEME_KEY = 'finance-control-theme-v2'
+// Chave nova: a anterior gravava "dark" mesmo sem escolha do usuário, e o padrão agora é o tema claro.
+const THEME_KEY = 'finance-control-theme-v3'
 
 const DURACAO_MS = 600
 
@@ -17,14 +17,14 @@ function aplicarTema(isDark: boolean) {
   root.classList.toggle('dark-theme', isDark)
   root.setAttribute('data-theme', isDark ? 'dark' : 'light')
   localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light')
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#050d24' : '#eef3fc')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#131a14' : '#f5f7f2')
 }
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [isDark, setIsDark] = useState<boolean>(() => {
-    const inicial = localStorage.getItem(THEME_KEY) !== 'light'
+    const inicial = localStorage.getItem(THEME_KEY) === 'dark'
     aplicarTema(inicial)
     return inicial
   })

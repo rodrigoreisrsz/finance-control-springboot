@@ -1,6 +1,18 @@
-.goal-card { min-width: 0; }
-.goal-card-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.goal-card-header h3 { min-width: 0; margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.goal-card-header span { color: var(--soft-text); font-size: 13px; }
-.goal-values { margin: 5px 0 9px; color: var(--soft-text); font-size: 13px; }
-.goal-values strong { color: var(--positive); font-weight: 650; }
+.goals { --names: 210px; --col: 20px; position: relative; display: grid; gap: 14px; }
+.goals-scale { position: relative; height: 16px; margin: 0 18px 0 calc(var(--names) + var(--col)); color: var(--muted); font-size: 11px; font-weight: 700; line-height: 1; }
+.goals-scale span { position: absolute; transform: translateX(-50%); }
+.goal-row { display: grid; grid-template-columns: var(--names) minmax(0, 1fr); align-items: center; gap: var(--col); padding-right: 18px; }
+.goal-copy h3 { overflow: hidden; color: var(--soft); font-size: var(--text-small); font-weight: 700; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.goal-copy p { color: var(--muted); font-size: var(--text-meta); line-height: 1.35; }
+/* Linhas tracejadas a cada 25%, atrás da barra. */
+.goal-track { position: relative; display: flex; align-items: center; height: 38px; margin: -4px 0; background: repeating-linear-gradient(180deg, var(--grid) 0 4px, transparent 4px 8px) 0 0 / 1px 100% no-repeat, repeating-linear-gradient(180deg, var(--grid) 0 4px, transparent 4px 8px) 25% 0 / 1px 100% no-repeat, repeating-linear-gradient(180deg, var(--grid) 0 4px, transparent 4px 8px) 50% 0 / 1px 100% no-repeat, repeating-linear-gradient(180deg, var(--grid) 0 4px, transparent 4px 8px) 75% 0 / 1px 100% no-repeat, repeating-linear-gradient(180deg, var(--grid) 0 4px, transparent 4px 8px) 100% 0 / 1px 100% no-repeat; }
+.goal-track i { height: 18px; min-width: 18px; border-radius: 99px; background: var(--accent-fill); }
+.goal-row:nth-of-type(3n + 2) i { background: var(--green-fill); }
+.goal-row:nth-of-type(3n) i { background: var(--amber-fill); }
+
+@media (max-width: 760px) {
+  .goals { --names: 0px; --col: 0px; }
+  .goals-scale { margin: 0 14px; }
+  .goal-row { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0 14px; }
+  .goal-copy { margin-inline: -14px; }
+}

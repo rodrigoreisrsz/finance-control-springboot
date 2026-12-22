@@ -1,11 +1,11 @@
-.donut { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px; }
-.donut-ring { flex: 0 1 124px; width: 124px; min-width: 96px; rotate: -90deg; }
-.donut-slice { fill: none; stroke: var(--cat); stroke-width: 17; }
-.donut-legend { display: grid; flex: 1 1 140px; gap: 11px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
-.donut-legend li { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.donut-legend i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--cat); }
-.donut-legend span { min-width: 0; color: var(--soft-text); overflow-wrap: anywhere; }
-.donut-legend strong { margin-left: auto; font-weight: 600; }
+.donut { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 22px; }
+.donut-ring { flex: none; width: 132px; rotate: -90deg; }
+.donut-slice { fill: none; stroke: var(--cat); stroke-width: 15; }
+.donut-legend { display: grid; flex: 1 1 130px; gap: 12px; margin: 0; padding: 0; color: var(--soft); font-size: var(--text-small); font-weight: 700; line-height: 1.25; list-style: none; }
+.donut-legend li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.donut-legend i { flex: none; width: 12px; height: 12px; border-radius: 2px; background: var(--cat); }
+.donut-legend span { min-width: 0; overflow-wrap: anywhere; }
+.donut-legend strong { margin-left: auto; color: var(--ink); }
 .cat-1 { --cat: var(--cat-1); }
 .cat-2 { --cat: var(--cat-2); }
 .cat-3 { --cat: var(--cat-3); }

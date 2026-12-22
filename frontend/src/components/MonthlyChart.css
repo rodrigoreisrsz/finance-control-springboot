@@ -1,28 +1,23 @@
-.flow-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--soft-text); font-size: 13px; }
-.flow-legend span { display: flex; align-items: center; gap: 7px; }
-.serie-receitas, .serie-despesas { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; }
-.serie-receitas { background: linear-gradient(90deg, var(--flow-start), var(--flow-end)); }
-.serie-despesas { background: var(--series-expense); }
-.flow-plot { position: relative; width: 100%; min-width: 0; height: 268px; }
+.flow .card-body { padding-top: 26px; }
+.flow-plot { position: relative; width: 100%; min-width: 0; height: 256px; }
 .flow-plot svg { position: absolute; inset: 0; display: block; }
-.flow-grid line, .flow-axis { fill: none; stroke: var(--border-strong); stroke-opacity: .55; }
-.flow-grid text, .flow-month { fill: var(--soft-text); font-size: 12px; }
+.flow-grid line { stroke: var(--panel-grid); }
+.flow-grid text, .flow-month { fill: var(--on-panel); font-size: 13px; }
 .flow-month { text-transform: capitalize; }
-.flow-month.active { fill: #fff; font-weight: 650; }
-.flow-month-active { fill: var(--primary-strong); }
-.flow-line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.flow-line.receitas { stroke: url(#flow-stroke); stroke-width: 3; }
-.flow-line.despesas { stroke: var(--series-expense); stroke-width: 1.75; stroke-opacity: .8; }
-.flow-point.receitas { fill: #fff; stroke: var(--series-income); stroke-width: 3; }
-.flow-point.despesas { fill: var(--card-background); stroke: var(--series-expense); stroke-width: 2; }
-.flow-cursor { stroke: var(--series-expense); stroke-dasharray: 4 4; }
+.flow-area { fill: var(--series); opacity: .22; }
+.flow-line { fill: none; stroke-linejoin: round; }
+.flow-line.ganhos { stroke: var(--series); stroke-width: 3; }
+.flow-line.gastos { stroke: var(--on-panel); stroke-width: 2; stroke-dasharray: 6 5; }
+.flow-guide { stroke: var(--on-panel); stroke-dasharray: 3 4; }
+.flow-point { fill: #fff; stroke: var(--series); stroke-width: 3; }
 .flow-hit { fill: transparent; outline: none; }
-.flow-hit:focus-visible { stroke: var(--primary); stroke-width: 2; }
-.flow-tooltip { position: absolute; z-index: 1; transform: translate(-50%, -100%); padding: 5px 11px; border-radius: 9px; background: var(--primary-strong); color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; }
-.flow-tooltip.detalhado { display: grid; gap: 4px; min-width: 168px; padding: 9px 12px; border: 1px solid var(--border-strong); background: var(--card-background); color: var(--text-color); font-size: 12px; font-weight: 500; }
-.flow-tooltip strong::first-letter { text-transform: uppercase; }
-.flow-tooltip span { display: flex; align-items: center; gap: 6px; color: var(--soft-text); }
-.flow-tooltip b { margin-left: auto; padding-left: 10px; color: var(--text-color); }
-.flow-series { animation: flow-reveal 900ms cubic-bezier(.22, 1, .36, 1) backwards; }
-@keyframes flow-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-@media (prefers-reduced-motion: reduce) { .flow-series { animation: none; } }
+.flow-hit:focus-visible { stroke: var(--on-panel); stroke-width: 2; }
+.flow-tooltip { position: absolute; padding: 3px 8px; transform: translateY(-50%); border-radius: 4px; background: #fff; color: #1f1d36; font-size: var(--text-meta); text-align: center; white-space: nowrap; pointer-events: none; }
+.flow-tooltip span { display: inline-block; text-transform: capitalize; }
+.flow-footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; margin-top: 10px; }
+.flow-footer strong { font-size: 19px; }
+.flow-legend { display: flex; gap: 24px; }
+.flow-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.flow-legend i { width: 15px; border-top: 2px dashed currentColor; }
+.flow-legend .ganhos { color: var(--series-text); }
+.flow-legend .ganhos i { border-top-style: solid; }

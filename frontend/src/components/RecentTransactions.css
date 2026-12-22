@@ -1,10 +1,2 @@
-.transactions-list { display: grid; align-content: start; gap: 14px; max-height: 420px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
-.transactions-list li { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.transaction-icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--primary-soft); color: var(--accent-text); }
-.transaction-copy { flex: 1; min-width: 0; }
-.transactions-list strong, .transactions-list small { display: block; }
-.transactions-list strong { font-size: 14px; font-weight: 600; }
-.transactions-list small { margin-top: 2px; color: var(--muted-text); font-size: 12px; }
-.transaction-copy strong, .transaction-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.transaction-value { flex: none; text-align: right; }
-.transaction-value .ganho { color: var(--positive); }
+.transaction-date { margin-left: 6px; font-size: var(--text-meta); opacity: .8; white-space: nowrap; }
+@media (max-width: 760px) { .transaction-date { display: block; margin-left: 0; } }

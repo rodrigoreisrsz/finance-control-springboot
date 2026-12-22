@@ -3,7 +3,7 @@ import AnimatedNumber from './AnimatedNumber'
 import './CategoryDonut.css'
 
 const LIMITE = 4
-const RAIO = 40
+const RAIO = 42
 const VOLTA = 2 * Math.PI * RAIO
 
 /** Rosca com as maiores categorias do mês; as demais são somadas em "Demais". */
@@ -11,11 +11,11 @@ function CategoryDonut({ categorias }: { categorias: RelatorioMensal['categorias
   const demais = categorias.slice(LIMITE)
   const fatias = categorias.slice(0, LIMITE).map(({ categoria, percentual }) => ({ categoria, percentual }))
   if (demais.length) fatias.push({ categoria: 'Demais', percentual: demais.reduce((soma, c) => soma + c.percentual, 0) })
-  const folga = fatias.length > 1 ? 2 : 0
+  const folga = fatias.length > 1 ? 1.5 : 0
 
   return (
     <div className="donut">
-      <svg className="donut-ring chart-reveal" viewBox="0 0 100 100" aria-hidden="true">
+      <svg className="donut-ring" viewBox="0 0 100 100" aria-hidden="true">
         {fatias.map((fatia, i) => {
           const inicio = fatias.slice(0, i).reduce((soma, f) => soma + f.percentual, 0)
           const tamanho = Math.max(0.5, (fatia.percentual / 100) * VOLTA - folga)

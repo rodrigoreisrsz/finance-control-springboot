@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import Topbar from '../components/Topbar'
+import ThemeToggle from '../components/ThemeToggle'
 import TelegramCard from '../components/TelegramCard'
 import AnimatedNumber from '../components/AnimatedNumber'
+import { useTheme } from '../contexts/ThemeContext'
 import { buscarPerfil, type AccountProfile } from '../services/account'
 import {
   getProfilePhoto,
@@ -24,6 +26,7 @@ type PeriodOption = Periodo
 
 function ConfiguracoesPage() {
   const navigate = useNavigate()
+  const { isDark, toggleTheme } = useTheme()
   const [perfil, setPerfil] = useState<AccountProfile | null>(null)
   const [fotoPerfil, setFotoPerfil] = useState<string | null>(null)
   const [processandoFoto, setProcessandoFoto] = useState(false)
@@ -166,179 +169,174 @@ function ConfiguracoesPage() {
   return (
     <div className="dashboard-layout">
       <Sidebar />
-      <main className="dashboard-content settings-page-content">
-        <Topbar />
+      <main className="dashboard-content">
+        <Topbar titulo="Configurações" />
 
-        <header className="settings-header page-stagger page-stagger-1">
-          <div>
-            <h1>Perfil e Configurações</h1>
-            <p>Gerencie sua conta e exporte seus relatórios financeiros.</p>
-          </div>
-        </header>
+        <div className="canvas">
+          <div className="split">
+            <section className="card">
+              <div className="card-band"><h2>Exportar relatórios</h2></div>
+              <div className="card-body">
+                {erroRegistros && <div className="panel-alert error" role="alert">{erroRegistros}</div>}
 
-        <section className="settings-section page-stagger page-stagger-2">
-          <div className="settings-section-heading">
-            <div>
-              <p className="eyebrow">Minha conta</p>
-              <h2>Dados do perfil</h2>
-            </div>
-          </div>
+                <form className="export-form" onSubmit={iniciarExportacao}>
+                  <fieldset className="format-fieldset">
+                    <legend>Formato do arquivo</legend>
+                    <div className="format-options">
+                      {([
+                        { value: 'pdf', title: 'PDF', description: 'Para ler e imprimir' },
+                        { value: 'csv', title: 'CSV', description: 'Para importar em planilhas' },
+                        { value: 'xlsx', title: 'Excel', description: 'Resumo e movimentações em abas' },
+                      ] as const).map((option) => (
+                        <label key={option.value} className={`format-option${formato === option.value ? ' selected' : ''}`}>
+                          <input
+                            type="radio"
+                            name="formato"
+                            value={option.value}
+                            checked={formato === option.value}
+                            onChange={() => setFormato(option.value)}
+                          />
+                          <span className="format-option-content">
+                            <strong>{option.title}</strong>
+                            <small>{option.description}</small>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
 
-          {erroPerfil && <div className="settings-alert error" role="alert">{erroPerfil}</div>}
-          {carregando ? (
-            <div className="settings-empty">Carregando perfil…</div>
-          ) : perfil ? (
-            <div className="profile-details">
-              <div className="profile-photo-control">
-                <div className="profile-avatar-large">
-                  {fotoPerfil
-                    ? <img src={fotoPerfil} alt={`Foto de perfil de ${perfil.name}`} />
-                    : <span aria-hidden="true">{perfil.name.trim().charAt(0).toLocaleUpperCase('pt-BR')}</span>}
-                </div>
-                <div className="profile-photo-actions">
-                  <input
-                    ref={inputFotoRef}
-                    className="profile-photo-input"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(event) => void selecionarFoto(event)}
-                    aria-label="Selecionar foto de perfil"
-                  />
-                  <button
-                    type="button"
-                    className="settings-secondary-button profile-photo-button"
-                    onClick={() => inputFotoRef.current?.click()}
-                    disabled={processandoFoto}
-                  >
-                    {processandoFoto ? 'Processando foto…' : fotoPerfil ? 'Alterar foto' : 'Adicionar foto'}
-                  </button>
-                  {fotoPerfil && (
-                    <button type="button" className="profile-remove-photo" onClick={removerFoto}>
-                      Remover
-                    </button>
-                  )}
-                </div>
-                <small className="profile-photo-hint">JPG, PNG ou WebP · máximo 8 MB</small>
-              </div>
-              <div className="profile-detail">
-                <span>Nome</span>
-                <strong>{perfil.name}</strong>
-              </div>
-              <div className="profile-detail">
-                <span>E-mail</span>
-                <strong>{perfil.email}</strong>
-              </div>
-              <button type="button" className="settings-secondary-button" onClick={sair}>Sair da conta</button>
-            </div>
-          ) : (
-            <div className="settings-empty">Os dados da conta não estão disponíveis.</div>
-          )}
-          {erroFoto && <div className="settings-alert error profile-photo-error" role="alert">{erroFoto}</div>}
-        </section>
-
-        <TelegramCard />
-
-        <section className="settings-section export-section page-stagger page-stagger-3">
-          <div className="settings-section-heading">
-            <div>
-              <p className="eyebrow">Seus dados</p>
-              <h2>Exportar relatórios</h2>
-              <p>Baixe uma cópia das suas movimentações e do resumo financeiro do período.</p>
-            </div>
-          </div>
-
-          {erroRegistros && <div className="settings-alert error" role="alert">{erroRegistros}</div>}
-
-          <form className="export-form" onSubmit={iniciarExportacao}>
-            <fieldset className="format-fieldset">
-              <legend>Formato do arquivo</legend>
-              <div className="format-options">
-                {([
-                  { value: 'pdf', title: 'PDF', description: 'Relatório pronto para leitura e impressão' },
-                  { value: 'csv', title: 'CSV', description: 'Arquivo simples para programas de planilha' },
-                  { value: 'xlsx', title: 'Excel', description: 'Planilha com abas de resumo e movimentações' },
-                ] as const).map((option) => (
-                  <label key={option.value} className={`format-option${formato === option.value ? ' selected' : ''}`}>
-                    <input
-                      type="radio"
-                      name="formato"
-                      value={option.value}
-                      checked={formato === option.value}
-                      onChange={() => setFormato(option.value)}
-                    />
-                    <span className="format-option-content">
-                      <strong>{option.title}</strong>
-                      <small>{option.description}</small>
-                    </span>
+                  <label className="field period-field">
+                    Período do relatório
+                    <select className="input" value={periodo} onChange={(event) => setPeriodo(event.target.value as PeriodOption)}>
+                      <option value="current-month">Mês atual</option>
+                      <option value="previous-month">Mês anterior</option>
+                      <option value="last-3-months">Últimos 3 meses</option>
+                      <option value="last-6-months">Últimos 6 meses</option>
+                      <option value="current-year">Ano atual</option>
+                      <option value="previous-year">Ano anterior</option>
+                      <option value="all-time">Todo o histórico disponível</option>
+                      <option value="custom">Período personalizado</option>
+                    </select>
                   </label>
-                ))}
+
+                  {periodo === 'custom' && (
+                    <div className="custom-date-fields">
+                      <label className="field">
+                        Data inicial
+                        <input className="input" type="date" value={inicioCustom} onChange={(event) => setInicioCustom(event.target.value)} required />
+                      </label>
+                      <label className="field">
+                        Data final
+                        <input className="input" type="date" value={fimCustom} onChange={(event) => setFimCustom(event.target.value)} required />
+                      </label>
+                    </div>
+                  )}
+
+                  {periodoDados && (
+                    <div className="export-preview" aria-live="polite">
+                      <div className="export-preview-heading">
+                        <div>
+                          <span>Prévia do período</span>
+                          <strong>{periodoDados.rotulo}</strong>
+                        </div>
+                        <small>
+                          {carregandoPeriodo
+                            ? 'Atualizando dados…'
+                            : <><AnimatedNumber value={periodoDados.quantidadeRegistros} format="integer" /> movimentações</>}
+                        </small>
+                      </div>
+                      <div className="export-preview-totals">
+                        <div><span>Entradas</span><strong><AnimatedNumber value={periodoDados.totais.entradas} /></strong></div>
+                        <div><span>Despesas</span><strong><AnimatedNumber value={periodoDados.totais.despesas} /></strong></div>
+                        <div><span>Saldo</span><strong><AnimatedNumber value={periodoDados.totais.saldo} /></strong></div>
+                      </div>
+                    </div>
+                  )}
+
+                  <p className="export-note">
+                    A categoria é deduzida automaticamente e não aparece no arquivo.
+                  </p>
+
+                  {erroExportacao && <div className="panel-alert error" role="alert">{erroExportacao}</div>}
+                  {sucessoExportacao && <div className="panel-alert" role="status">{sucessoExportacao}</div>}
+
+                  <button
+                    type="submit"
+                    className="primary-button"
+                    disabled={carregandoPeriodo || Boolean(erroRegistros) || exportando || customInvalido || !relatorio}
+                  >
+                    {exportando ? 'Gerando relatório…' : 'Exportar relatório'}
+                  </button>
+                </form>
               </div>
-            </fieldset>
+            </section>
 
-            <label className="settings-field">
-              Período do relatório
-              <select value={periodo} onChange={(event) => setPeriodo(event.target.value as PeriodOption)}>
-                <option value="current-month">Mês atual</option>
-                <option value="previous-month">Mês anterior</option>
-                <option value="last-3-months">Últimos 3 meses</option>
-                <option value="last-6-months">Últimos 6 meses</option>
-                <option value="current-year">Ano atual</option>
-                <option value="previous-year">Ano anterior</option>
-                <option value="all-time">Todo o histórico disponível</option>
-                <option value="custom">Período personalizado</option>
-              </select>
-            </label>
-
-            {periodo === 'custom' && (
-              <div className="custom-date-fields">
-                <label className="settings-field">
-                  Data inicial
-                  <input type="date" value={inicioCustom} onChange={(event) => setInicioCustom(event.target.value)} required />
-                </label>
-                <label className="settings-field">
-                  Data final
-                  <input type="date" value={fimCustom} onChange={(event) => setFimCustom(event.target.value)} required />
-                </label>
-              </div>
-            )}
-
-            {periodoDados && (
-              <div className="export-preview" aria-live="polite">
-                <div className="export-preview-heading">
-                  <div>
-                    <span>Prévia do período</span>
-                    <strong>{periodoDados.rotulo}</strong>
+            <div className="stack">
+              <section className="card">
+                <div className="card-band"><h2>Perfil</h2></div>
+                <div className="card-body">
+                {erroPerfil && <div className="panel-alert error" role="alert">{erroPerfil}</div>}
+                {carregando ? (
+                  <div className="empty-state">Carregando perfil…</div>
+                ) : perfil ? (
+                  <div className="profile-details">
+                    <div className="profile-photo-control">
+                      <div className="profile-avatar-large">
+                        {fotoPerfil
+                          ? <img src={fotoPerfil} alt={`Foto de perfil de ${perfil.name}`} />
+                          : <span aria-hidden="true">{perfil.name.trim().charAt(0).toLocaleUpperCase('pt-BR')}</span>}
+                      </div>
+                      <div className="profile-photo-actions">
+                        <input
+                          ref={inputFotoRef}
+                          className="profile-photo-input"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(event) => void selecionarFoto(event)}
+                          aria-label="Selecionar foto de perfil"
+                        />
+                        <button
+                          type="button"
+                          className="ghost-button"
+                          onClick={() => inputFotoRef.current?.click()}
+                          disabled={processandoFoto}
+                        >
+                          {processandoFoto ? 'Processando foto…' : fotoPerfil ? 'Alterar foto' : 'Adicionar foto'}
+                        </button>
+                        {fotoPerfil && (
+                          <button type="button" className="text-link danger" onClick={removerFoto}>
+                            Remover
+                          </button>
+                        )}
+                      </div>
+                      <small className="profile-photo-hint">JPG, PNG ou WebP · máximo 8 MB</small>
+                    </div>
+                    <div className="profile-detail">
+                      <span>Nome</span>
+                      <strong>{perfil.name}</strong>
+                    </div>
+                    <div className="profile-detail">
+                      <span>E-mail</span>
+                      <strong>{perfil.email}</strong>
+                    </div>
+                    <button type="button" className="ghost-button" onClick={sair}>Sair da conta</button>
                   </div>
-                  <small>
-                    {carregandoPeriodo
-                      ? 'Atualizando dados…'
-                      : <><AnimatedNumber value={periodoDados.quantidadeRegistros} format="integer" /> movimentações</>}
-                  </small>
+                ) : (
+                  <div className="empty-state">Os dados da conta não estão disponíveis.</div>
+                )}
+                {erroFoto && <div className="panel-alert error" role="alert">{erroFoto}</div>}
                 </div>
-                <div className="export-preview-totals">
-                  <div><span>Entradas</span><strong><AnimatedNumber value={periodoDados.totais.entradas} /></strong></div>
-                  <div><span>Despesas</span><strong><AnimatedNumber value={periodoDados.totais.despesas} /></strong></div>
-                  <div><span>Saldo</span><strong><AnimatedNumber value={periodoDados.totais.saldo} /></strong></div>
-                </div>
-              </div>
-            )}
+              </section>
 
-            <p className="export-note">
-              O modelo atual não possui categoria financeira nos registros; os arquivos incluirão somente os campos disponíveis.
-            </p>
+              <TelegramCard />
 
-            {erroExportacao && <div className="settings-alert error" role="alert">{erroExportacao}</div>}
-            {sucessoExportacao && <div className="settings-alert success" role="status">{sucessoExportacao}</div>}
-
-            <button
-              type="submit"
-              className="settings-primary-button"
-              disabled={carregandoPeriodo || Boolean(erroRegistros) || exportando || customInvalido || !relatorio}
-            >
-              {exportando ? 'Gerando relatório…' : 'Exportar relatório'}
-            </button>
-          </form>
-        </section>
+              <section className="card">
+                <div className="card-band"><h2>Aparência</h2></div>
+                <div className="card-body appearance"><span>{isDark ? 'Tema escuro' : 'Tema claro'}</span><ThemeToggle isDark={isDark} onToggle={toggleTheme} /></div>
+              </section>
+            </div>
+          </div>
+        </div>
       </main>
     </div>
   )

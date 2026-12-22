@@ -13,7 +13,7 @@ function BottomNav() {
     <nav className="bottom-nav" aria-label="Navegação principal">
       {itens.map((link) => (
         <NavLink key={link.to} to={link.to} className={`bottom-nav-link${link === novoRegistro ? ' destaque' : ''}`}>
-          <span className="bottom-nav-icon"><Icon name={link === novoRegistro ? 'plus' : link.icon} size={link === novoRegistro ? 25 : 22} /></span>
+          <span className="bottom-nav-icon"><Icon name={link.icon} size={22} /></span>
           <span>{link.curto}</span>
         </NavLink>
       ))}

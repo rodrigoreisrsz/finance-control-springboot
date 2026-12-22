@@ -9,6 +9,8 @@ export interface Registro {
   data: string
   descricao: string
   tipoRegistro: TipoRegistro
+  /** Deduzida pela API a partir do nome e da descrição. */
+  categoria?: string
 }
 
 export interface RegistroPayload {

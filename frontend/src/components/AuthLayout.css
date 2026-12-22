@@ -1,0 +1,9 @@
+.auth { display: grid; align-content: center; justify-items: center; gap: 30px; min-height: 100vh; min-height: 100dvh; padding: calc(24px + env(safe-area-inset-top, 0px)) 14px calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--canvas); }
+.auth .card { width: min(100%, 390px); }
+.auth h1 { font-size: var(--text-title); line-height: 1.3; }
+.auth .panel-alert + form { margin-top: 14px; }
+.auth form .primary-button { width: 100%; min-height: 42px; margin-top: 4px; font-size: var(--text-small); }
+.auth-password-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.auth-password-label .text-link { min-height: 0; padding: 0; }
+.auth-switch { margin-top: 16px; color: var(--muted); font-size: var(--text-small); text-align: center; }
+.auth-switch .text-link { font-size: inherit; }

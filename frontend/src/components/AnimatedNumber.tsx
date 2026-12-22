@@ -27,16 +27,15 @@ function AnimatedNumber({
   decimals,
   prefix = '',
   suffix = '',
-  duration = 1100,
+  duration = 450,
 }: AnimatedNumberProps) {
   const target = Number.isFinite(value) ? value : 0
-  const [displayedValue, setDisplayedValue] = useState(0)
-  const displayedValueRef = useRef(0)
-  const hasAnimatedRef = useRef(false)
+  const [displayedValue, setDisplayedValue] = useState(target)
+  const displayedValueRef = useRef(target)
 
   useEffect(() => {
-    const from = hasAnimatedRef.current ? displayedValueRef.current : 0
-    hasAnimatedRef.current = true
+    // O primeiro valor aparece pronto; só as mudanças seguintes são animadas.
+    const from = displayedValueRef.current
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || duration <= 0 || from === target) {
       displayedValueRef.current = target

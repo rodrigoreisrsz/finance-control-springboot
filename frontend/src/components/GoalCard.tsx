@@ -1,29 +1,27 @@
-import './GoalCard.css'
+import type { Cofre } from '../services/cofres'
 import AnimatedNumber from './AnimatedNumber'
+import './GoalCard.css'
 
-type GoalCardProps = {
-  name: string
-  current: number
-  target: number
-  /** Percentual calculado pela API (0 a 100). */
-  percentage: number
-}
+const ESCALA = [0, 25, 50, 75, 100]
 
-function GoalCard({ name, current, target, percentage }: GoalCardProps) {
+/** Progresso das metas na mesma escala de 0 a 100%, com percentual calculado pela API. */
+function GoalTimeline({ cofres }: { cofres: Cofre[] }) {
   return (
-    <article className="goal-card">
-      <div className="goal-card-header">
-        <h3>{name}</h3>
-        <span><AnimatedNumber value={Math.round(percentage)} format="percent" /></span>
-      </div>
-      <p className="goal-values">
-        <strong><AnimatedNumber value={current} /></strong> / <AnimatedNumber value={target} />
-      </p>
-      <div className="progress-track" role="progressbar" aria-label={`Progresso da meta ${name}`} aria-valuenow={Math.round(percentage)} aria-valuemin={0} aria-valuemax={100}>
-        <div className="progress-fill positive" style={{ width: `${percentage}%` }} />
-      </div>
-    </article>
+    <div className="goals">
+      <div className="goals-scale" aria-hidden="true">{ESCALA.map((v) => <span key={v} style={{ left: `${v}%` }}>{v}%</span>)}</div>
+      {cofres.map((cofre) => (
+        <article key={cofre.id} className="goal-row">
+          <div className="goal-copy">
+            <h3>{cofre.nome}</h3>
+            <p><AnimatedNumber value={cofre.valorAtual} /> de <AnimatedNumber value={cofre.meta} /></p>
+          </div>
+          <div className="goal-track" role="progressbar" aria-label={`Progresso da meta ${cofre.nome}`} aria-valuenow={Math.round(cofre.percentual)} aria-valuemin={0} aria-valuemax={100}>
+            {cofre.percentual > 0 && <i style={{ width: `${Math.min(cofre.percentual, 100)}%` }} />}
+          </div>
+        </article>
+      ))}
+    </div>
   )
 }
 
-export default GoalCard
+export default GoalTimeline

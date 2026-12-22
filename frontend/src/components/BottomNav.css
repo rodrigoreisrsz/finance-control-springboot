@@ -1,11 +1,9 @@
 .bottom-nav { display: none; }
 
 @media (max-width: 760px) {
-  .bottom-nav { position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--border-color); background: var(--sidebar-solid); box-shadow: 0 -10px 30px rgba(0, 6, 24, .22); }
-  .bottom-nav-link { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-height: 54px; padding-bottom: 3px; border-radius: 12px; color: var(--muted-text); font-size: 11px; font-weight: 600; text-decoration: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  .bottom-nav-icon { display: grid; place-items: center; width: 46px; height: 29px; border-radius: 10px; transition: transform .12s ease-out, background .15s; }
-  .bottom-nav-link.active { color: var(--accent-text); }
-  .bottom-nav-link.active .bottom-nav-icon { background: var(--nav-active); }
-  .bottom-nav-link:active .bottom-nav-icon { transform: scale(.92); }
-  .bottom-nav-link.destaque .bottom-nav-icon, .bottom-nav-link.destaque.active .bottom-nav-icon { width: 50px; height: 50px; margin-top: -25px; border-radius: 16px; background: var(--button-gradient); color: #fff; box-shadow: 0 8px 20px rgba(20, 110, 255, .4); }
+  .bottom-nav { position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); background: var(--side); }
+  .bottom-nav-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; border-radius: var(--radius-small); color: var(--muted); font-size: 11px; font-weight: 700; text-decoration: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .bottom-nav-icon { display: grid; place-items: center; }
+  .bottom-nav-link.active { background: var(--current); color: var(--on-current); }
+  .bottom-nav-link:not(.active):active { background: var(--border); }
 }
