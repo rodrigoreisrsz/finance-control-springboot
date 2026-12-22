@@ -5,6 +5,7 @@
       "root": "backend",
       "framework": "express",
       "entrypoint": "src/vercel.ts",
+      "buildCommand": "npm run typecheck",
       "functions": { "src/vercel.ts": { "maxDuration": 60 } }
     },
     "frontend": {
