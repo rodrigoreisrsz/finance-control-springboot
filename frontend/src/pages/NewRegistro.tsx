@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
-import { useTheme } from '../contexts/ThemeContext'
+import Icon from '../components/Icon'
+import Topbar from '../components/Topbar'
 import { criarRegistro, type TipoRegistro } from '../services/registros'
 import './NewRegistro.css'
 
 function NewRegistro() {
   const navigate = useNavigate()
-  const { isDark } = useTheme()
   const [tipo, setTipo] = useState<TipoRegistro>('GANHO')
   const [nome, setNome] = useState('')
   const [valor, setValor] = useState('')
@@ -55,17 +55,17 @@ function NewRegistro() {
   }
 
   return (
-    <div className={`dashboard-layout new-registro-layout${isDark ? ' dark' : ''}`}>
+    <div className="dashboard-layout">
       <Sidebar />
       <main className="dashboard-content new-registro-content">
+        <Topbar />
         <header className="new-registro-topline page-stagger page-stagger-1">
           <div>
             <Link to="/dashboard" className="back-link">← Voltar ao painel</Link>
-            <p className="new-registro-eyebrow">MOVIMENTAÇÃO FINANCEIRA</p>
             <h1>Adicionar registro</h1>
             <p className="new-registro-intro">Registre uma entrada ou despesa e mantenha suas finanças em dia.</p>
           </div>
-          <div className="new-registro-top-icon" aria-hidden="true">＋</div>
+          <div className="new-registro-top-icon" aria-hidden="true"><Icon name="plus" size={26} /></div>
         </header>
 
         <div className="new-registro-columns page-stagger page-stagger-2">
@@ -74,12 +74,12 @@ function NewRegistro() {
 
             <div className="registro-type-options" role="group" aria-label="Tipo de registro">
               <button type="button" className={`registro-type-option income-option${tipo === 'GANHO' ? ' selected' : ''}`} aria-pressed={tipo === 'GANHO'} onClick={() => setTipo('GANHO')}>
-                <span className="registro-option-icon">↙</span>
+                <span className="registro-option-icon"><Icon name="up" /></span>
                 <span className="registro-option-copy"><strong>Entrada</strong><small>Dinheiro que você recebeu</small></span>
                 <span className="registro-option-check">{tipo === 'GANHO' ? '✓' : '+'}</span>
               </button>
               <button type="button" className={`registro-type-option expense-option${tipo === 'GASTO' ? ' selected' : ''}`} aria-pressed={tipo === 'GASTO'} onClick={() => setTipo('GASTO')}>
-                <span className="registro-option-icon">↗</span>
+                <span className="registro-option-icon"><Icon name="down" /></span>
                 <span className="registro-option-copy"><strong>Despesa</strong><small>Dinheiro que você gastou</small></span>
                 <span className="registro-option-check">{tipo === 'GASTO' ? '✓' : '+'}</span>
               </button>
@@ -118,8 +118,8 @@ function NewRegistro() {
           </section>
 
           <aside className={`registro-preview-card ${tipo === 'GASTO' ? 'preview-expense' : ''}`}>
-            <div className="preview-card-top"><span className="preview-dot" /> PRÉVIA DO REGISTRO</div>
-            <div className="preview-icon">{tipo === 'GANHO' ? '↙' : '↗'}</div>
+            <div className="preview-card-top"><span className="preview-dot" /> Prévia do registro</div>
+            <div className="preview-icon"><Icon name={tipo === 'GANHO' ? 'up' : 'down'} size={24} /></div>
             <p className="preview-type-label">{tipo === 'GANHO' ? 'Entrada selecionada' : 'Despesa selecionada'}</p>
             <h2>{nome.trim() || (tipo === 'GANHO' ? 'Sua nova entrada' : 'Sua nova despesa')}</h2>
             <strong className="preview-amount">{tipo === 'GASTO' ? '− ' : '+ '}R$ {valor.trim() || '0,00'}</strong>

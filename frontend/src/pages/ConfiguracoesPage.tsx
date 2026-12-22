@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
-import ThemeToggle from '../components/ThemeToggle'
 import Topbar from '../components/Topbar'
 import TelegramCard from '../components/TelegramCard'
 import AnimatedNumber from '../components/AnimatedNumber'
-import { useTheme } from '../contexts/ThemeContext'
 import { buscarPerfil, type AccountProfile } from '../services/account'
 import {
   getProfilePhoto,
@@ -25,9 +23,7 @@ import './ConfiguracoesPage.css'
 type PeriodOption = Periodo
 
 function ConfiguracoesPage() {
-  const { isDark, toggleTheme } = useTheme()
   const navigate = useNavigate()
-  const [, setSearch] = useState('')
   const [perfil, setPerfil] = useState<AccountProfile | null>(null)
   const [fotoPerfil, setFotoPerfil] = useState<string | null>(null)
   const [processandoFoto, setProcessandoFoto] = useState(false)
@@ -168,18 +164,16 @@ function ConfiguracoesPage() {
   const customInvalido = periodo === 'custom' && (aguardandoDatas || Boolean(erroRegistros))
 
   return (
-    <div className={`dashboard-layout settings-layout${isDark ? ' dark' : ''}`}>
+    <div className="dashboard-layout">
       <Sidebar />
       <main className="dashboard-content settings-page-content">
-        <Topbar onSearch={setSearch} />
+        <Topbar />
 
         <header className="settings-header page-stagger page-stagger-1">
           <div>
-            <p className="eyebrow">Conta e preferências</p>
             <h1>Perfil e Configurações</h1>
             <p>Gerencie sua conta e exporte seus relatórios financeiros.</p>
           </div>
-          <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
         </header>
 
         <section className="settings-section page-stagger page-stagger-2">

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { register } from '../services/authService'
+import Brand from '../components/Brand'
 import './Login.css'
 
 function Register() {
@@ -40,10 +41,10 @@ function Register() {
   return (
     <main className="login-page register-page">
       <section className="login-brand page-stagger page-stagger-1">
-        <h1>Meu Financeiro</h1>
+        <h1><Brand /></h1>
         <div className="login-brand-content">
           <div className="login-brand-copy">
-            <span className="login-eyebrow">COMECE A ORGANIZAR</span>
+            <span className="login-eyebrow">Comece a organizar</span>
             <h2>Seu próximo passo para uma vida financeira <span>mais leve.</span></h2>
             <p>Crie sua conta, acompanhe seus gastos e transforme seus objetivos em metas possíveis.</p>
           </div>
@@ -72,7 +73,7 @@ function Register() {
 
       <section className="login-form-section page-stagger page-stagger-2">
         <div className="login-form-container register-form-container">
-          <span className="form-kicker">SUA JORNADA COMEÇA AQUI</span>
+          <span className="form-kicker">Sua jornada começa aqui</span>
           <h2>Crie sua conta</h2>
           <p>Preencha os dados abaixo para começar a cuidar melhor do seu dinheiro.</p>
           <form onSubmit={handleSubmit}>

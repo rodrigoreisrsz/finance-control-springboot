@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { login } from '../services/authService'
 import { setCurrentAccountId } from '../services/profilePhoto'
+import Brand from '../components/Brand'
 import './Login.css'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
@@ -46,11 +47,11 @@ function Login() {
   return (
     <main className="login-page">
       <section className="login-brand page-stagger page-stagger-1">
-        <h1>FinanceControl</h1>
+        <h1><Brand /></h1>
 
         <div className="login-brand-content">
           <div className="login-brand-copy">
-            <span className="login-eyebrow">CONTROLE, VISUALIZE, EXPORTE</span>
+            <span className="login-eyebrow">Controle, visualize, exporte</span>
             <h2>Sua vida financeira, <span>mais leve.</span></h2>
             <p>
               Organize seus gastos, acompanhe suas metas e tenha

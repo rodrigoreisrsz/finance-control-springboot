@@ -7,33 +7,46 @@ import GoalCard from '../components/GoalCard'
 import RecentTransactions from '../components/RecentTransactions'
 import AnimatedNumber from '../components/AnimatedNumber'
 import Topbar from '../components/Topbar'
-import ThemeToggle from '../components/ThemeToggle'
-import { useTheme } from '../contexts/ThemeContext'
+import CategoryDonut from '../components/CategoryDonut'
 import { listarRegistros, type Registro } from '../services/registros'
-import { buscarDashboard, type Dashboard as DashboardData } from '../services/financeiro'
+import { buscarDashboard, buscarRelatorioMensal, type Dashboard as DashboardData, type RelatorioMensal } from '../services/financeiro'
 import './Dashboard.css'
 
 const INTERVALO_ATUALIZACAO_MS = 10_000
 
+const moeda = (valor: number) => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+
+/** Variação em relação ao mês anterior; `subirEhBom` define a cor (despesa que sobe é ruim). */
+function comparar(atual: number, anterior: number | undefined, subirEhBom: boolean): { description: string; trend?: 'good' | 'bad' } {
+  if (!anterior) return { description: 'Sem mês anterior para comparar' }
+  const variacao = Math.round(((atual - anterior) / anterior) * 100)
+  if (variacao === 0) return { description: 'Igual ao mês anterior' }
+  return {
+    description: `${variacao > 0 ? '↑ +' : '↓ −'}${Math.abs(variacao)}% vs. mês anterior`,
+    trend: variacao > 0 === subirEhBom ? 'good' : 'bad',
+  }
+}
+
 function Dashboard() {
-  // O layout começa no tema claro; o botão permite alternar durante o uso.
   const location = useLocation()
-  const { isDark, toggleTheme } = useTheme()
   const [animatedArrow, setAnimatedArrow] = useState<'income' | 'expense' | null>(null)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => (location.state as { busca?: string } | null)?.busca ?? '')
   const [registros, setRegistros] = useState<Registro[]>([])
   const [dados, setDados] = useState<DashboardData | null>(null)
+  const [relatorio, setRelatorio] = useState<RelatorioMensal | null>(null)
   const [erro, setErro] = useState('')
   const [carregando, setCarregando] = useState(true)
 
   const carregarDados = useCallback(async () => {
     setCarregando(true)
     setErro('')
-    const [dashboardResult, registrosResult] = await Promise.allSettled([buscarDashboard(), listarRegistros()])
+    const [dashboardResult, registrosResult, relatorioResult] = await Promise.allSettled([buscarDashboard(), listarRegistros(), buscarRelatorioMensal()])
     if (dashboardResult.status === 'fulfilled') setDados(dashboardResult.value)
     else setErro(dashboardResult.reason instanceof Error ? dashboardResult.reason.message : 'Não foi possível carregar o resumo financeiro.')
     if (registrosResult.status === 'fulfilled') setRegistros(registrosResult.value)
     else setErro(registrosResult.reason instanceof Error ? registrosResult.reason.message : 'Não foi possível carregar os registros.')
+    if (relatorioResult.status === 'fulfilled') setRelatorio(relatorioResult.value)
+    else setErro(relatorioResult.reason instanceof Error ? relatorioResult.reason.message : 'Não foi possível carregar as categorias.')
     setCarregando(false)
   }, [])
 
@@ -47,10 +60,11 @@ function Dashboard() {
       if (buscando || document.hidden || !sessionStorage.getItem('jwt')) return
       buscando = true
       try {
-        const [novosDados, novosRegistros] = await Promise.all([buscarDashboard(), listarRegistros()])
+        const [novosDados, novosRegistros, novoRelatorio] = await Promise.all([buscarDashboard(), listarRegistros(), buscarRelatorioMensal()])
         if (!ativo) return
         setDados(novosDados)
         setRegistros(novosRegistros)
+        setRelatorio(novoRelatorio)
         setErro('')
       } catch {
         // Falha passageira: mantém os dados na tela e tenta de novo no próximo ciclo.
@@ -77,58 +91,63 @@ function Dashboard() {
     return () => window.clearTimeout(timeout)
   }, [location.state])
 
-  // Todos os totais e percentuais vêm calculados da API.
-  const resumo = dados?.resumo ?? { entradas: 0, despesas: 0, saldo: 0, guardado: 0, quantidadeCofres: 0, quantidadeRegistros: 0 }
-  const distribuicao = dados?.distribuicao ?? { totalMovimentado: 0, percentualEntradas: 0, percentualDespesas: 0 }
+  // Os totais vêm calculados da API; aqui só se comparam os dois últimos meses da série.
+  const meses = dados?.mensal ?? []
+  const mesAtual = meses[meses.length - 1]
+  const mesAnterior = meses[meses.length - 2]
+  const receitasMes = mesAtual?.entradas ?? 0
+  const despesasMes = mesAtual?.despesas ?? 0
+  const saldoMes = receitasMes - despesasMes
+  const percentualGasto = receitasMes > 0 ? Math.round((despesasMes / receitasMes) * 100) : null
   const cofres = dados?.cofres ?? []
-  const dataHoje = dados?.hoje ? new Date(`${dados.hoje}T12:00:00`) : new Date()
-  const hoje = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).format(dataHoje)
 
-  return <div className={`dashboard-layout${isDark ? ' dark' : ''}`}>
+  return <div className="dashboard-layout">
     <Sidebar />
     <main className="dashboard-content" id="topo">
-      <Topbar onSearch={setSearch} />
-      <header className="dashboard-header page-stagger page-stagger-1">
-        <div className="dashboard-welcome"><h1>Olá!</h1><p>Aqui está um resumo da sua vida financeira.</p></div>
-        <div className="dashboard-header-actions"><ThemeToggle isDark={isDark} onToggle={toggleTheme} /><div className="dashboard-date"><span aria-hidden="true">▦</span> Hoje, {hoje}</div></div>
-      </header>
+      <Topbar onSearch={setSearch} initialSearch={search} />
+      <h1 className="visually-hidden">Dashboard</h1>
 
-      {erro && <div className="dashboard-alert" role="alert">{erro} <button onClick={() => void carregarDados()}>Tentar novamente</button></div>}
-      {carregando && <p className="loading-message">Carregando seus dados financeiros…</p>}
+      {erro && <div className="panel-alert error dashboard-alert" role="alert">{erro} <button type="button" onClick={() => void carregarDados()}>Tentar novamente</button></div>}
 
-      <section className="summary-grid" aria-label="Resumo financeiro">
-        <SummaryCard title="Saldo atual" value={resumo.saldo} description="Entradas menos despesas" icon="▣" tone="green" entryOrder={1} />
-        <SummaryCard title="Entradas" value={resumo.entradas} description="Total de ganhos cadastrados" icon="↑" tone="green" animation={animatedArrow === 'income' ? 'income' : undefined} entryOrder={2} />
-        <SummaryCard title="Despesas" value={resumo.despesas} description="Total de gastos cadastrados" icon="↓" tone="red" animation={animatedArrow === 'expense' ? 'expense' : undefined} entryOrder={3} />
-        <SummaryCard title="Cofres" value={resumo.guardado} description={`${resumo.quantidadeCofres} ${resumo.quantidadeCofres === 1 ? 'meta ativa' : 'metas ativas'}`} icon="◎" tone="green" entryOrder={4} />
+      <section className="dashboard-stats" aria-label="Resumo financeiro" aria-busy={carregando}>
+        <SummaryCard title="Saldo atual" value={dados?.resumo.saldo ?? 0} description={dados ? `${saldoMes < 0 ? '−' : '+'} ${moeda(Math.abs(saldoMes))} neste mês` : 'Carregando…'} trend={dados && saldoMes !== 0 ? (saldoMes > 0 ? 'good' : 'bad') : undefined} icon="wallet" tone="blue" entryOrder={1} />
+        <SummaryCard title="Receitas do mês" value={receitasMes} {...comparar(receitasMes, mesAnterior?.entradas, true)} icon="up" tone="green" animation={animatedArrow === 'income' ? 'income' : undefined} entryOrder={2} />
+        <SummaryCard title="Despesas do mês" value={despesasMes} {...comparar(despesasMes, mesAnterior?.despesas, false)} icon="down" tone="red" animation={animatedArrow === 'expense' ? 'expense' : undefined} entryOrder={3} />
       </section>
 
-      <section className="dashboard-main-grid page-stagger page-stagger-3">
-        <MonthlyChart meses={dados?.mensal ?? []} />
-        <section className="goals-panel" id="cofres">
-          <div className="section-heading"><div><h2>Cofres e metas</h2><p>Acompanhe o progresso dos seus objetivos</p></div><Link to="/cofres" className="text-link">Ver todos →</Link></div>
-          {cofres.length ? <div className="goals-list">{cofres.slice(0, 3).map((cofre) => <GoalCard key={cofre.id} name={cofre.nome} current={cofre.valorAtual} target={cofre.meta} percentage={cofre.percentual} />)}</div> : <div className="empty-card">{carregando ? 'Carregando cofres…' : 'Você ainda não tem cofres cadastrados.'}</div>}
-        </section>
-        <aside className="habit-card">
-          <div className="habit-illustration" aria-hidden="true">🌱</div>
-          <h2>Pequenos hábitos<br />fazem grandes sonhos.</h2>
-          <p>Organize suas finanças hoje e construa o futuro que você quer.</p>
-          <Link to="/registros/novo" className="primary-action">Adicionar registro</Link>
-        </aside>
-      </section>
-
-      <section className="dashboard-bottom-grid page-stagger page-stagger-4" id="transacoes">
-        <RecentTransactions registros={registros} search={search} />
-        <section className="distribution-card" id="distribuicao">
-          <div className="section-heading"><div><h2>Distribuição financeira</h2><p>Proporção entre entradas e despesas</p></div></div>
-          {distribuicao.totalMovimentado > 0 ? <div className="distribution-content">
-            <div key={distribuicao.percentualEntradas} className="donut-chart chart-reveal" style={{ background: `conic-gradient(#16a34a 0 ${distribuicao.percentualEntradas}%, #ef4444 ${distribuicao.percentualEntradas}% 100%)` }}><div className="donut-hole"><strong><AnimatedNumber value={100} format="percent" /></strong><span>movimentado</span></div></div>
-            <div className="distribution-legend"><div><i className="legend-dot income-dot"/><span>Entradas</span><strong><AnimatedNumber value={distribuicao.percentualEntradas} format="percent" /></strong></div><div><i className="legend-dot expense-dot" style={{ backgroundColor: '#ef4444' }}/><span>Despesas</span><strong><AnimatedNumber value={distribuicao.percentualDespesas} format="percent" /></strong></div></div>
-          </div> : <div className="distribution-empty">Cadastre entradas e despesas para visualizar sua distribuição financeira.</div>}
+      <section className="dashboard-main page-stagger page-stagger-3">
+        <MonthlyChart meses={meses} />
+        <section className="panel budget">
+          <div className="panel-heading"><h2>Seu orçamento</h2></div>
+          <div className="budget-body">
+            <div className="budget-ring">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="51" className="budget-ring-track" />
+                {percentualGasto !== null && percentualGasto > 0 && <circle cx="60" cy="60" r="51" pathLength="100" className={`budget-ring-value${percentualGasto > 100 ? ' excedido' : ''}`} strokeDasharray={`${Math.min(percentualGasto, 100)} 100`} />}
+              </svg>
+              <div><strong>{percentualGasto === null ? '—' : <AnimatedNumber value={percentualGasto} format="percent" />}</strong><span>Utilizado</span></div>
+            </div>
+            <p><strong><AnimatedNumber value={despesasMes} /></strong> / <AnimatedNumber value={receitasMes} /></p>
+            <small>{percentualGasto === null ? 'Sem receitas neste mês' : 'Despesas sobre as receitas do mês'}</small>
+          </div>
         </section>
       </section>
 
-      <section className="motivation-banner page-stagger page-stagger-4"><div className="banner-plant" aria-hidden="true">🌱</div><div><h2>Seus objetivos importam!</h2><p>Continue firme. Cada pequena conquista aproxima você dos seus sonhos.</p></div>      <Link to="/cofres" className="secondary-action">Ver cofres</Link><span className="banner-arrow" aria-hidden="true">›</span></section>    </main>
+      <section className="dashboard-bottom page-stagger page-stagger-4">
+        <section className="panel">
+          <div className="panel-heading"><h2>Categorias</h2><Link to="/relatorios" className="text-link">Relatório →</Link></div>
+          {relatorio?.categorias.length ? <CategoryDonut categorias={relatorio.categorias} /> : <p className="empty-state">{carregando ? 'Carregando categorias…' : 'Nenhuma despesa neste mês.'}</p>}
+        </section>
+        <RecentTransactions registros={registros} search={search} carregando={carregando} />
+        <section className="panel goals">
+          <div className="panel-heading"><h2>Metas</h2><Link to="/cofres" className="text-link">Ver todas →</Link></div>
+          {cofres.length ? <>
+            <div className="goals-list">{cofres.slice(0, 3).map((cofre) => <GoalCard key={cofre.id} name={cofre.nome} current={cofre.valorAtual} target={cofre.meta} percentage={cofre.percentual} />)}</div>
+            <p className="goals-total">Total guardado <strong><AnimatedNumber value={dados?.resumo.guardado ?? 0} /></strong></p>
+          </> : <p className="empty-state">{carregando ? 'Carregando metas…' : 'Você ainda não tem metas cadastradas.'}</p>}
+        </section>
+      </section>
+    </main>
   </div>
 }
 

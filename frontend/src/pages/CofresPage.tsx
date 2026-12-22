@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
-import ThemeToggle from '../components/ThemeToggle'
+import Icon from '../components/Icon'
 import Topbar from '../components/Topbar'
 import AnimatedNumber from '../components/AnimatedNumber'
-import { useTheme } from '../contexts/ThemeContext'
 import {
   buscarResumoCofres,
   criarAporte,
@@ -32,7 +30,6 @@ const formatarData = (data: string | null | undefined) => {
 }
 
 function CofresPage() {
-  const { isDark, toggleTheme } = useTheme()
   const [cofres, setCofres] = useState<Cofre[]>([])
   const [resumo, setResumo] = useState<ResumoCofres>({ quantidade: 0, totalGuardado: 0, totalMeta: 0, progressoGeral: 0 })
   const [search, setSearch] = useState('')
@@ -223,10 +220,10 @@ function CofresPage() {
   }
 
   return (
-    <div className={`dashboard-layout cofres-layout${isDark ? ' dark' : ''}`}>
+    <div className="dashboard-layout">
       <Sidebar />
       <main className="dashboard-content cofres-page-content">
-        <Topbar onSearch={setSearch} />
+        <Topbar onSearch={setSearch} placeholder="Buscar metas..." />
 
         <header className="cofres-header page-stagger page-stagger-1">
           <div>
@@ -244,7 +241,6 @@ function CofresPage() {
             <button type="button" className="primary-button" onClick={abrirFormularioCriacao}>
               + Criar cofre
             </button>
-            <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
           </div>
         </header>
 
@@ -252,30 +248,30 @@ function CofresPage() {
         {feedback && <div className="panel-alert success" role="status">{feedback}</div>}
 
         <section className="cofres-summary">
-          <article className="summary-tile page-stagger page-stagger-1">
-            <div className="summary-header">
-              <span className="summary-icon green">◍</span>
-              <span className="summary-label">Total guardado</span>
+          <article className="cofres-tile page-stagger page-stagger-1">
+            <div className="cofres-tile-header">
+              <span className="cofres-tile-icon"><Icon name="wallet" /></span>
+              <span className="cofres-tile-label">Total guardado</span>
             </div>
             <strong><AnimatedNumber value={totalGuardado} /></strong>
             <small>de <AnimatedNumber value={totalMeta || 0} /></small>
           </article>
 
-          <article className="summary-tile progress-tile page-stagger page-stagger-2">
-            <div className="summary-header">
-              <span className="summary-icon green">◔</span>
-              <span className="summary-label">Progresso geral</span>
+          <article className="cofres-tile progress-tile page-stagger page-stagger-2">
+            <div className="cofres-tile-header">
+              <span className="cofres-tile-icon"><Icon name="chart" /></span>
+              <span className="cofres-tile-label">Progresso geral</span>
             </div>
-            <div key={progressoGeral} className="summary-ring chart-reveal" style={{ background: `conic-gradient(#20c997 ${progressoGeral}%, rgba(148,163,184,.28) 0)` }}>
+            <div key={progressoGeral} className="cofres-tile-ring chart-reveal" style={{ background: `conic-gradient(var(--primary) ${progressoGeral}%, var(--icon-tile) 0)` }}>
               <span><AnimatedNumber value={Math.round(progressoGeral)} format="percent" /></span>
             </div>
             <small><AnimatedNumber value={totalGuardado} /> / <AnimatedNumber value={totalMeta || 0} /></small>
           </article>
 
-          <article className="summary-tile page-stagger page-stagger-3">
-            <div className="summary-header">
-              <span className="summary-icon green">◎</span>
-              <span className="summary-label">Cofres ativos</span>
+          <article className="cofres-tile page-stagger page-stagger-3">
+            <div className="cofres-tile-header">
+              <span className="cofres-tile-icon"><Icon name="target" /></span>
+              <span className="cofres-tile-label">Cofres ativos</span>
             </div>
             <strong><AnimatedNumber value={resumo.quantidade} format="integer" /></strong>
             <small>{resumo.quantidade === 1 ? 'cofre criado' : 'cofres criados'}</small>
@@ -300,7 +296,7 @@ function CofresPage() {
                   return (
                     <article key={cofre.id} className="goal-card-item">
                       <div className="goal-card-top">
-                        <div className="goal-card-icon">◎</div>
+                        <div className="goal-card-icon"><Icon name="target" size={22} /></div>
                         <button type="button" className="goal-menu-button" aria-label={`Ações do cofre ${cofre.nome}`}>
                           ⋯
                         </button>
@@ -321,8 +317,8 @@ function CofresPage() {
                         <small>Meta <AnimatedNumber value={metaValor} /></small>
                       </div>
 
-                      <div className="goal-progress-track" role="progressbar" aria-label={`Progresso do cofre ${cofre.nome}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percentual)}>
-                        <div className="goal-progress-fill goal-progress-enter" style={{ width: `${percentual}%` }} />
+                      <div className="progress-track" role="progressbar" aria-label={`Progresso do cofre ${cofre.nome}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percentual)}>
+                        <div className="progress-fill" style={{ width: `${percentual}%` }} />
                       </div>
 
                       <div className="goal-card-footer">
@@ -342,7 +338,7 @@ function CofresPage() {
           </div>
 
           <aside className="goal-side-card">
-            <div className="side-card-illustration" aria-hidden="true">🌱</div>
+            <div className="side-card-illustration" aria-hidden="true"><Icon name="rocket" size={34} /></div>
             <h3>Grandes sonhos começam com pequenos passos!</h3>
             <p>Continue poupando e construindo o futuro que você quer.</p>
             <button type="button" className="primary-button" onClick={abrirFormularioCriacao}>+ Criar cofre</button>
@@ -467,10 +463,6 @@ function CofresPage() {
             </div>
           </div>
         </div>
-      )}
-
-      {!showCreateModal && !showAporteModal && !showHistoryModal && (
-        <Link to="/dashboard" className="floating-back-link">← Voltar ao dashboard</Link>
       )}
     </div>
   )

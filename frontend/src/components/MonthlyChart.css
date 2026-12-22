@@ -1,1 +1,28 @@
-.monthly-chart{display:flex;flex-direction:column;min-width:0;margin:0;padding:18px 16px;background:var(--card-background);border:1px solid var(--border-color);border-radius:10px;box-shadow:0 2px 8px rgba(20,40,60,.025)}.monthly-chart h2{margin:0 0 5px;font-size:15px;color:var(--text-color)}.chart-subtitles{margin:0;color:var(--muted-text);font-size:11px}.chart-legend{display:flex;justify-content:flex-end;gap:14px;margin:0 0 6px;font-size:10px;color:var(--muted-text)}.chart-legend span{display:flex;align-items:center;gap:6px}.chart-legend i{display:inline-block;width:7px;height:7px;border-radius:50%}.legend-income{background:#16a34a}.legend-expense{background:#ef4444}.chart-bars{position:relative;isolation:isolate;overflow:hidden;display:flex;justify-content:space-around;gap:8px;height:190px;margin-top:10px;border-bottom:1px solid var(--border-color);background:transparent}.chart-bars::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0,transparent 45px,var(--border-color) 46px,var(--border-color) 47px)}.chart-month{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center}.chart-columns{display:flex;flex:1;align-items:flex-end;justify-content:center;gap:5px;width:100%}.chart-bar{width:min(22px,40%);min-height:0;border-radius:3px 3px 0 0;transform-origin:bottom;animation:chart-bar-grow 900ms cubic-bezier(.22,1,.36,1) backwards}.chart-month:nth-child(2) .chart-bar{animation-delay:60ms}.chart-month:nth-child(3) .chart-bar{animation-delay:120ms}.chart-month:nth-child(4) .chart-bar{animation-delay:180ms}.chart-month:nth-child(5) .chart-bar{animation-delay:240ms}.chart-month:nth-child(6) .chart-bar{animation-delay:300ms}.chart-income{background:#16a34a}.chart-expense{background:#ef4444}.month-label{padding:9px 0;color:var(--muted-text);font-size:10px;text-transform:capitalize}@keyframes chart-bar-grow{from{transform:scaleY(0)}to{transform:none}}@media(prefers-reduced-motion:reduce){.chart-bar{transform:none;animation:none}}
+.flow-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--soft-text); font-size: 13px; }
+.flow-legend span { display: flex; align-items: center; gap: 7px; }
+.serie-receitas, .serie-despesas { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.serie-receitas { background: linear-gradient(90deg, var(--flow-start), var(--flow-end)); }
+.serie-despesas { background: var(--series-expense); }
+.flow-plot { position: relative; width: 100%; min-width: 0; height: 268px; }
+.flow-plot svg { position: absolute; inset: 0; display: block; }
+.flow-grid line, .flow-axis { fill: none; stroke: var(--border-strong); stroke-opacity: .55; }
+.flow-grid text, .flow-month { fill: var(--soft-text); font-size: 12px; }
+.flow-month { text-transform: capitalize; }
+.flow-month.active { fill: #fff; font-weight: 650; }
+.flow-month-active { fill: var(--primary-strong); }
+.flow-line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.flow-line.receitas { stroke: url(#flow-stroke); stroke-width: 3; }
+.flow-line.despesas { stroke: var(--series-expense); stroke-width: 1.75; stroke-opacity: .8; }
+.flow-point.receitas { fill: #fff; stroke: var(--series-income); stroke-width: 3; }
+.flow-point.despesas { fill: var(--card-background); stroke: var(--series-expense); stroke-width: 2; }
+.flow-cursor { stroke: var(--series-expense); stroke-dasharray: 4 4; }
+.flow-hit { fill: transparent; outline: none; }
+.flow-hit:focus-visible { stroke: var(--primary); stroke-width: 2; }
+.flow-tooltip { position: absolute; z-index: 1; transform: translate(-50%, -100%); padding: 5px 11px; border-radius: 9px; background: var(--primary-strong); color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+.flow-tooltip.detalhado { display: grid; gap: 4px; min-width: 168px; padding: 9px 12px; border: 1px solid var(--border-strong); background: var(--card-background); color: var(--text-color); font-size: 12px; font-weight: 500; }
+.flow-tooltip strong::first-letter { text-transform: uppercase; }
+.flow-tooltip span { display: flex; align-items: center; gap: 6px; color: var(--soft-text); }
+.flow-tooltip b { margin-left: auto; padding-left: 10px; color: var(--text-color); }
+.flow-series { animation: flow-reveal 900ms cubic-bezier(.22, 1, .36, 1) backwards; }
+@keyframes flow-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .flow-series { animation: none; } }
