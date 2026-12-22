@@ -42,6 +42,9 @@ const schema = z.object({
     }, 'APP_TIMEZONE inválido.'),
   // Token do @BotFather. Sem ele, a API sobe normalmente, mas sem o bot.
   TELEGRAM_BOT_TOKEN: opcional,
+  // Autentica as chamadas do webhook. Só é usado na Vercel; localmente o bot usa long polling.
+  TELEGRAM_WEBHOOK_SECRET: opcional.refine((v) => !v || /^[\w-]{32,256}$/.test(v),
+    'Use de 32 a 256 letras, números, _ ou -.'),
   // Transcrição de áudio. Sem a chave, o bot aceita somente texto.
   TRANSCRICAO_API_KEY: opcional,
   TRANSCRICAO_URL: z.url().default('https://api.groq.com/openai/v1'),

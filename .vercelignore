@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.env.*
+.idea
+.postman
+postman
+backend/.pglite-data

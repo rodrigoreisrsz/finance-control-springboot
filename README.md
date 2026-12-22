@@ -392,33 +392,26 @@ Os testes de integração sobem um PostgreSQL real em memória (PGlite), aplicam
 
 ## ☁️ Deploy
 
-### Frontend — Vercel
+### Site e API — Vercel
 
-O frontend está hospedado em:
+Um único projeto na Vercel, com **Root Directory** na raiz do repositório, publica os dois no mesmo domínio: o site em `/` e a API em `/api` (entrada `backend/src/vercel.ts`). São dois serviços, `frontend` e `backend`, definidos em `vercel.json` ([Vercel Services](https://vercel.com/docs/services), em beta).
 
-https://finance-control-springboot.vercel.app/
+Configure na Vercel as variáveis da seção [Variáveis de ambiente](#-variáveis-de-ambiente) e estas:
 
-Configure o projeto na Vercel com **Root Directory** `frontend`. A variável de produção deve apontar para o backend:
+- `DATABASE_URL`: use o **Transaction pooler** do Supabase (porta `6543`), indicado para funções serverless.
+- `DATABASE_POOL_MAX=3`
+- `VITE_API_URL=/api`
+- `TELEGRAM_WEBHOOK_SECRET`: 32 ou mais letras, números, `_` ou `-`.
 
-```env
-VITE_API_URL=https://controle-financeiro-pessoal-wpzz.onrender.com
+### Bot do Telegram na Vercel
+
+A Vercel não mantém um processo contínuo, então o bot recebe as mensagens por webhook. Depois do deploy, em `backend` e com as mesmas credenciais do bot no ambiente:
+
+```bash
+npm run telegram:webhook -- https://seu-site.vercel.app
 ```
 
-Após modificar variáveis de ambiente do Vite na Vercel, gere um novo deploy para que os valores sejam incorporados ao build.
-
-### Backend — Render
-
-O backend está hospedado em:
-
-https://controle-financeiro-pessoal-wpzz.onrender.com
-
-Crie um **Web Service** Node com **Root Directory** `backend`, **Build Command** `npm ci && npm run build` e **Start Command** `npm start`, ou use o `backend/Dockerfile`. Configure as variáveis da seção [Variáveis de ambiente](#-variáveis-de-ambiente); a porta vem de `PORT`, que o Render define.
-
-A origem permitida para o frontend deve corresponder à URL publicada na Vercel:
-
-```env
-CORS_ALLOWED_ORIGINS=https://finance-control-springboot.vercel.app
-```
+Com o webhook ligado, o long polling local do mesmo bot deixa de funcionar. Use outro bot no desenvolvimento ou rode `npm run telegram:webhook -- desligar`.
 
 Não publique credenciais do banco, segredos JWT ou arquivos `.env` com dados reais no repositório.
 
